@@ -1,6 +1,10 @@
 package me.thimmaiah.voxbox.ui.theme
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 /**
  * Five hues carry the whole interface: four accents plus a near-black ground.
@@ -42,11 +46,16 @@ val VbFg2Light = Color(0xFF5A6270)
 val VbFg3Light = Color(0xFF8A929E)
 val VbLineLight = Color(0x1C0C0E12)
 
-// The live capture surface is always dark, in both themes: it is a camera and a stage, and a
-// white page behind a lecture-hall photo is unreadable.
-val VbLiveBg = Color(0xFF07080A)
-val VbLiveSf = Color(0xFF0F1116)
-val VbLiveLine = Color(0x14FFFFFF)
-val VbLiveFg = Color(0xFFF3F5F8)
-val VbLiveFg2 = Color(0xFF8E96A3)
-val VbLiveFgBody = Color(0xFFDDE2EA)
+// The live capture surface follows the app theme. The camera preview itself stays black in both,
+// because it is the camera's image; everything around it (header, note panel, controls) is
+// dark in Dark mode and light in Light mode, so a student who chose Light never sees the app
+// flip to black the moment a lecture starts.
+@Composable @ReadOnlyComposable
+private fun liveIsDark(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+val VbLiveBg: Color @Composable @ReadOnlyComposable get() = if (liveIsDark()) Color(0xFF07080A) else Color(0xFFF4F5F7)
+val VbLiveSf: Color @Composable @ReadOnlyComposable get() = if (liveIsDark()) Color(0xFF0F1116) else Color(0xFFFFFFFF)
+val VbLiveLine: Color @Composable @ReadOnlyComposable get() = if (liveIsDark()) Color(0x14FFFFFF) else Color(0x1C0C0E12)
+val VbLiveFg: Color @Composable @ReadOnlyComposable get() = if (liveIsDark()) Color(0xFFF3F5F8) else Color(0xFF12141A)
+val VbLiveFg2: Color @Composable @ReadOnlyComposable get() = if (liveIsDark()) Color(0xFF8E96A3) else Color(0xFF5A6270)
+val VbLiveFgBody: Color @Composable @ReadOnlyComposable get() = if (liveIsDark()) Color(0xFFDDE2EA) else Color(0xFF2A3038)

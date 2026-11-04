@@ -493,7 +493,7 @@ private fun VoiceMeter() {
                     .height(64.dp)
                     .graphicsLayer { scaleY = scale }
                     .clip(VbShape.pill)
-                    .background(Color.White.copy(alpha = 0.55f)),
+                    .background(VbLiveFg.copy(alpha = 0.55f)),
             )
         }
         Spacer(Modifier.weight(1f))

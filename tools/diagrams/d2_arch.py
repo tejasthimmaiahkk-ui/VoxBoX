@@ -88,7 +88,7 @@ def dfd_l1():
     c.node(1370, 790, 150, 66, "Share sheet", [], fill=P.white, stroke=P.grey_s)
 
     p1 = proc(250, 120, "1.0", "Configure", ["session"], P.violet, P.violet_s)
-    p2 = proc(250, 450, "2.0", "Capture", ["audio, 20 s"], P.teal, P.teal_s)
+    p2 = proc(250, 450, "2.0", "Capture", ["audio at pauses"], P.teal, P.teal_s)
     p3 = proc(250, 590, "3.0", "Filter", ["board frames"], P.red, P.red_s)
     p4 = proc(580, 300, "4.0", "Understand", ["speech + board"], P.blue, P.blue_s, w=220)
     p5 = proc(900, 300, "5.0", "Compose", ["note delta"], P.green, P.green_s, w=220)

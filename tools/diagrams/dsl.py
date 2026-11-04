@@ -12,6 +12,13 @@ import os
 
 SS = 3  # supersampling factor
 
+# Slides are zoomed into on a projector, where a 1,500 px figure goes soft. Setting
+# VOXBOX_DIAGRAM_HIRES_DIR draws at 4x and saves the full-resolution image there instead
+# of the downsampled report copy, leaving the report's figures unchanged.
+HIRES_DIR = os.environ.get("VOXBOX_DIAGRAM_HIRES_DIR")
+if HIRES_DIR:
+    SS = 4
+
 FONT_DIR = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
 
 
@@ -219,6 +226,12 @@ class Canvas:
         self.text(x + 9, y + 7, label, size=9.5, bold=True, color=label_color)
 
     def save(self, path):
+        if HIRES_DIR:
+            path = os.path.join(HIRES_DIR, os.path.basename(path))
+            os.makedirs(HIRES_DIR, exist_ok=True)
+            self.img.save(path, "PNG", optimize=True)
+            print("  " + os.path.basename(path) + "  " + str(self.img.width) + "x" + str(self.img.height))
+            return
         os.makedirs(os.path.dirname(path), exist_ok=True)
         out = self.img.resize((int(self.w), int(self.h)), Image.LANCZOS)
         out.save(path, "PNG")
