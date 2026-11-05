@@ -16,6 +16,7 @@ Formatting rules applied (from "Rules for Project Report Formatting"):
   and code single-spaced; page numbers centred at the bottom.
 """
 import copy
+import hashlib
 import io
 import re
 import sys
@@ -177,6 +178,17 @@ def page_numbers(section, fmt, start=1):
 # --------------------------------------------------------------------------- old report
 
 # Real captions put two spaces after the number; prose such as "Figure 1.1 shows…" has one.
+# Figures the department asked to be redrawn. The old report's image is matched by its exact bytes
+# (it is the same file as in docs/diagrams), and the caption of that figure is replaced with it.
+_ER_OLD = ROOT / "docs" / "diagrams" / "fig-er-diagram.png"
+REPLACED_FIGURES = {
+    hashlib.md5(_ER_OLD.read_bytes()).hexdigest(): ROOT / "docs" / "diagrams" / "fig-er-chen.png",
+}
+REPLACED_CAPTIONS = {
+    "Entity-relationship diagram of the on-device database":
+        "Entity-relationship diagram of the on-device database (Chen notation)",
+}
+
 CAPTION = re.compile(r"^(Figure|Table)\s+(\d+\.\d+)(?:\s{2,}|\t)(.*)$")
 H2NUM = re.compile(r"^(\d+\.\d+)\s+(.*)$")
 H3NUM = re.compile(r"^(\d+\.\d+\.\d+)\s+(.*)$")
@@ -472,10 +484,10 @@ class Writer:
                 self.table(pending_table)
                 pending_table = None
             if m and m.group(1) == "Figure":
-                self.caption("Figure", m.group(3), old_number=m.group(2))
+                self.caption("Figure", REPLACED_CAPTIONS.get(m.group(3), m.group(3)), old_number=m.group(2))
                 continue
             if blob:
-                self.picture(blob)
+                self.picture(REPLACED_FIGURES.get(hashlib.md5(blob).hexdigest(), blob))
                 continue
             if style == "Heading 3":
                 h = H3NUM.match(text)

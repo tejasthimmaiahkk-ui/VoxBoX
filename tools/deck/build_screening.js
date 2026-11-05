@@ -2,10 +2,10 @@
 // Introduction, Objectives, ER Diagram, DFD, Module Description (working code), Conclusion,
 // Future Enhancements.
 //
-// The deck starts bright and ends dark. Slides 1-6 (problem and design) use the light theme and
-// the app's Light-mode screenshots; slides 7-12 (the working system) use the dark theme and the
-// app's Dark-mode screenshots. Run: animate.ps1 -Deck <output> -Feature 7:3896 — a reveal through
-// black marks the switch at slide 7, and every other slide fades.
+// The deck starts bright and ends dark. Slides 1-7 (problem and design) use the light theme and
+// the app's Light-mode screenshots; slides 8-12 (the working system) use the dark theme and the
+// app's Dark-mode screenshots. Run: animate.ps1 -Deck <output> -Feature 8:3896 — a reveal through
+// black marks the switch at slide 8, and every other slide fades.
 const pptxgen = require("pptxgenjs");
 const path = require("path");
 
@@ -165,8 +165,8 @@ function diagramSlide(T, section, heading, file, aspect, cap, notes) {
 }
 
 // 4-6 — ER and DFD, from the high-resolution renders so they stay sharp when zoomed
-diagramSlide(LIGHT, "3 · ER Diagram", "Entity-Relationship diagram (Room database)", "docs/diagrams/hires/fig-er-diagram.png", 1780 / 1000,
-  "notes · note_blocks · capture_sessions · transcript_segments · visual_evidence · note_assets · folders · syllabi",
+diagramSlide(LIGHT, "3 · ER Diagram", "Entity-Relationship diagram", "docs/diagrams/hires/fig-er-chen.png", 1820 / 1080,
+  "Chen notation: entities, attributes (keys underlined), relationships; double line = total participation, arrow = \"one\" side.",
   "notes and note_blocks hold what the student reads. capture_sessions is the hub of a live session; transcript_segments and visual_evidence are the evidence, written before any AI step and never rewritten. note_assets holds diagram crops; block_provenance links each block to its evidence.");
 diagramSlide(LIGHT, "4 · Data Flow Diagram", "DFD Level 0 — context diagram", "docs/diagrams/hires/fig-context-dfd.png", 1240 / 720,
   "One process, two external actors and two external services; only the project's own proxy holds the AI credential.",
@@ -175,26 +175,13 @@ diagramSlide(LIGHT, "4 · Data Flow Diagram", "DFD Level 1 — processes and dat
   "Configure → Capture audio / Filter frames → Understand → Compose note delta → Verify → Read and export",
   "Audio is captured at natural pauses; frames are filtered on the phone; only changed frames and transcripts reach the AI; the note is composed as append-only deltas, verified, then read and exported.");
 
+diagramSlide(LIGHT, "4 · Data Flow Diagram", "DFD Level 2 — audio capture module (2.0)", "docs/diagrams/hires/fig-dfd-l2.png", 1500 / 790,
+  "2.1 Read frames → 2.2 Classify → 2.3 Cut at pause → 2.4 Gate and retain → 2.5 Transcribe with retry → 2.6 Trim and store",
+  "The core module expanded. Frames are classified against the room's noise floor, chunks are cut at natural pauses, silent chunks are never sent, every chunk is kept as a recovery WAV until its note commits, and transcription retries until the network returns.");
+
 // ============================ DARK HALF: the working system ============================
 
-// 7 — Module overview: the switch, revealed through black by animate.ps1
-{
-  const T = DARK;
-  const s = slide(T);
-  title(s, T, "Six modules");
-  tag(s, T, "5 · Module Description");
-  grid(s, T, [
-    ["Audio capture", "AudioRecord, pause-aware chunking, adaptive noise gate, recovery WAV."],
-    ["Board capture", "CameraX, on-device change detection, OCR, diagram crops on Capture now."],
-    ["Note generation", "Transcription, append-only note deltas, offline-safe retry queue."],
-    ["Evidence store", "Room database: transcripts, frames, revisions — never rewritten."],
-    ["Reader & library", "Markdown, equations, built-in diagrams, folders, Obsidian export."],
-    ["Backend proxy", "Node.js on Render: token, rate limits, schema checks, model fallback."],
-  ], { cols: 3, top: 1.35, hiliteIndex: 2 });
-  s.addNotes("From here the deck is the working system. The next three slides show the code behind the audio, note generation and reader modules; the demo shows them running.");
-}
-
-// 8 — Audio module + code
+// 8 — Audio module + code (the switch: revealed through black by animate.ps1)
 {
   const T = DARK;
   const s = slide(T);

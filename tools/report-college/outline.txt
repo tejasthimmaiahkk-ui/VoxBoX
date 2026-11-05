@@ -118,10 +118,16 @@ Table: Hardware and software requirements
 
 ## ER Diagram, DFD
 @old 6.8
+The ER diagram is drawn in Chen notation. Entities are rectangles and attributes are ellipses, with each key attribute underlined. Relationships are diamonds. A double line marks total participation: every note block belongs to a note, every capture session to a note, and every transcript segment and visual evidence row to a session. The arrow points to the "one" side of each one-to-many relationship. The diagram shows the eight entities that carry the system's meaning; the two association tables, note_locations and block_provenance, appear in the table that follows the diagram.
+
 ### Data flow diagrams
 The context diagram in Chapter 1 shows what crosses the system boundary. The level-1 data flow diagram below decomposes the system into its processes and data stores: audio capture and chunking, frame capture and change detection, transcription, board extraction, note composition, and the local evidence and note stores.
 
 !fig docs/diagrams/fig-dfd-l1.png | Level-1 data flow diagram
+
+The level-2 diagram below expands process 2.0, capture and transcribe audio, because it is the core of the system: everything else depends on its output. Microphone frames are read (2.1) and classified against the room's own noise floor (2.2). A chunk is cut at the first natural pause after 16 seconds, and at 28 seconds at the latest (2.3). Near-silent chunks are dropped; every other chunk is kept as a recovery WAV in data store D5 (2.4). The chunk is transcribed through the proxy, retrying with growing delays until the network returns (2.5). Finally, the words repeated at each chunk overlap are removed and the segments are stored in D2 (2.6). Only then are they passed to note composition, process 5.0, and the recovery WAV is deleted once the note update commits.
+
+!fig docs/diagrams/fig-dfd-l2.png | Level-2 data flow diagram of process 2.0, capture and transcribe audio
 @old 4.6
 
 ## Implementation
