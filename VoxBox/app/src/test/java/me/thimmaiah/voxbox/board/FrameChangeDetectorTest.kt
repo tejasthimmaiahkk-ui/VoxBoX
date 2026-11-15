@@ -321,4 +321,21 @@ class FrameChangeDetectorTest {
         val image = IntArray(4 * 4) { if (it % 2 == 0) 0 else 200 }
         assertEquals(listOf(100, 100, 100, 100), boxAverage(image, 4, 4, 2).toList())
     }
+
+    @Test
+    fun contentThatNeverStopsChangingIsStillCapturedEventually() {
+        val detector = FrameChangeDetector()
+        val baseline = IntArray(256) { 235 }
+        assertTrue(detector.commit(detector.evaluateSample(baseline, threshold = 0.05)))
+
+        val decisions = (0 until 7).map { step ->
+            detector.evaluateSample(personAt(baseline, 20 + step * 30), threshold = 0.05)
+        }
+
+        // A passer-by (four samples, see personMovingThroughFrameIsNeverAccepted) is still rejected;
+        // a sixth consecutive changing sample is taken.
+        assertTrue(decisions.take(5).none { it.accepted })
+        assertTrue(decisions[5].accepted)
+        assertTrue(decisions[5].reason.contains("kept changing"))
+    }
 }

@@ -61,7 +61,10 @@ data class CaptureSessionSettings(
     companion object {
         const val MIN_FRAME_INTERVAL_MS = 2_000L
         const val MAX_FRAME_INTERVAL_MS = 60_000L
-        const val DEFAULT_FRAME_INTERVAL_MS = 8_000L
+        // 2 s (was 8 s): a silent worked example on screen moves a step every few seconds, and a
+        // change needs a second sample to confirm it, so 8 s caught about two frames of a short.
+        // Unchanged frames never leave the phone, so the faster rate costs only local work.
+        const val DEFAULT_FRAME_INTERVAL_MS = 2_000L
         const val DEFAULT_CHANGE_THRESHOLD = 0.08
     }
 }

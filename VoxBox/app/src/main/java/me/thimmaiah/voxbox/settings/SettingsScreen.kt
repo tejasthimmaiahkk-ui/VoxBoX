@@ -1,5 +1,7 @@
 package me.thimmaiah.voxbox.settings
 
+import kotlinx.coroutines.launch
+import me.thimmaiah.voxbox.ui.VbSwitchRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,6 +40,7 @@ fun SettingsScreen(
     val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = VbSettings())
     val status = LocalVbStatus.current
     val unrecovered = capture.retainedAudio.size
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     VbTabPage(title = "Settings", contentPadding = contentPadding) {
         VbSettingsGroup("Capture") {
@@ -56,6 +59,19 @@ fun SettingsScreen(
                 title = "Connection & models",
                 supporting = "Proxy reachability and which model does which job",
                 onClick = { onOpen(VbRoute.SET_CONNECTION) },
+            )
+        }
+
+        VbSettingsGroup("Notes") {
+            VbSwitchRow(
+                title = "Auto headings",
+                supporting = if (settings.autoHeadings) {
+                    "On: the AI organises notes under headings and sub-headings, even when the lecturer gives none."
+                } else {
+                    "Off: the AI keeps the lecture's own structure and adds no headings of its own."
+                },
+                checked = settings.autoHeadings,
+                onCheckedChange = { on -> scope.launch { settingsRepository.setAutoHeadings(on) } },
             )
         }
 

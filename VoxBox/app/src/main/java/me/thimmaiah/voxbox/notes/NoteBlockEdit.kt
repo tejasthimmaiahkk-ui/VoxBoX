@@ -26,6 +26,9 @@ private val editableTextTypes = setOf(
     NoteBlockType.PARAGRAPH.name,
     NoteBlockType.HEADING.name,
     NoteBlockType.BULLET_POINT.name,
+    // Live-captured notes are one Markdown block. They were read-only, so a student could not fix a
+    // heading or mark a topic; the editor now works on them, and the transcript evidence is untouched.
+    NoteBlockType.MARKDOWN.name,
 )
 
 private val supportedChartColors = setOf(

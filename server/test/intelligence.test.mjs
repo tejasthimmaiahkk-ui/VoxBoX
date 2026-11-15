@@ -165,3 +165,57 @@ test("callout tidy: IMP header normalised, unearned clarifications dropped, adja
     "> [!important] IMP\n> F = ma\n\n> [!tip] AI clarification\n> Third law means...\n\nText.",
   );
 });
+
+test("a very confident direct fix is applied to the note, with the original kept beside it", () => {
+  const delta = "- $x' · x' · x' = x$\n- other";
+  const { markdown, accepted, autoCorrected } = applyFactCheck(delta, [{
+    claim: "x' . x' . x' = x", correct: "x^1 · x^1 · x^1 = x^3", explanation: "Add the exponents.", confidence: 0.96,
+    notesText: "$x' · x' · x' = x$", replacement: "$x^1 · x^1 · x^1 = x^3$",
+  }]);
+  assert.equal(accepted.length, 0);
+  assert.equal(autoCorrected.length, 1);
+  assert.ok(markdown.startsWith("- $x^1 · x^1 · x^1 = x^3$\n- other"));
+  assert.match(markdown, /> \[!note\] Auto-corrected by AI · 96% confident\n> - \*\*Was:\*\* \$x' ·/);
+});
+
+test("a confident finding that is not a clean substitution stays a review warning", () => {
+  const { markdown, autoCorrected, accepted } = applyFactCheck("- X/5 - 2 = X/2", [{
+    claim: "X/5 - 2 = X/2", correct: "This is not an identity.", explanation: "", confidence: 0.95, notesText: "", replacement: "",
+  }]);
+  assert.equal(autoCorrected.length, 0);
+  assert.equal(accepted.length, 1);
+  assert.match(markdown, /\[!warning\] Fact check/);
+});
+
+test("a delta that rewrites the note from its title is cut back to what is new", async () => {
+  const { dedupeDelta } = await import("../intelligence.mjs");
+  const recent = "## Basic Algebra\n\n* $a + a = 2a$\n* $a - a = 0$";
+  const delta = "# Live note 27\n\n## Basic Algebra\n\n* $a + a = 2a$\n* $a - a = 0$\n* $x^5 \div x^2 = x^3$";
+  assert.equal(
+    dedupeDelta(delta, { title: "Live note 27", recentMarkdown: recent, outlineMarkdown: "## Basic Algebra" }),
+    "## Basic Algebra\n\n* $x^5 \div x^2 = x^3$",
+  );
+});
+
+test("a worked solution from a silent board is kept; an invented topic is still rejected", () => {
+  const request = { transcriptSegments: [], boardEvidence: { summary: "Solving a linear equation", visibleText: ["x + 9 = 12", "x = 12 - 9", "x = 3"], equations: ["x + 9 = 12", "x = 3"], concepts: [], diagramCaptions: [] } };
+  const worked = "## Solving a linear equation\n\nTo solve $x + 9 = 12$, subtract 9 from both sides to isolate the variable:\n\n1. $x + 9 - 9 = 12 - 9$\n2. $x = 3$";
+  const invented = "## Photosynthesis\n\nChlorophyll in the chloroplasts absorbs sunlight and converts carbon dioxide and water into glucose.";
+  assert.ok(groundingRatio(worked, request) > 0.5);
+  assert.equal(groundingRatio(invented, request), 0);
+});
+
+test("house style: headings, spacing and dividers are enforced", async () => {
+  const { formatNoteMarkdown } = await import("../intelligence.mjs");
+  const messy = "# Algebra\n**Adding like terms:**\n$x + x = 2x$\nText right after.\n- a\n- b\n## Exponents\n$$\nx^2 x^3 = x^5\n$$\nDone.";
+  assert.equal(
+    formatNoteMarkdown(messy),
+    "## Algebra\n\n### Adding like terms\n\n$x + x = 2x$\nText right after.\n\n- a\n- b\n\n---\n\n## Exponents\n\n$$\nx^2 x^3 = x^5\n$$\n\nDone.",
+  );
+  // Auto headings off: bold lines stay bold.
+  assert.match(formatNoteMarkdown("**Adding like terms:**\ntext", { autoHeadings: false }), /^\*\*Adding like terms:\*\*/);
+  // A delta that opens a new topic after earlier notes starts with a divider.
+  assert.ok(formatNoteMarkdown("## Next topic\ntext", { continuesNote: true }).startsWith("---\n\n## Next topic"));
+  // Fenced blocks are untouched.
+  assert.equal(formatNoteMarkdown("```mermaid\nflowchart TD\n# not a heading\n```"), "```mermaid\nflowchart TD\n# not a heading\n```");
+});

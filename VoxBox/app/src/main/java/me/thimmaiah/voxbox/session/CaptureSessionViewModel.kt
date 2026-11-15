@@ -198,13 +198,17 @@ class CaptureSessionViewModel(
      * likely to be half a figure, or the lecturer's back, as the diagram they wanted.
      */
     @Volatile private var diagramCropRequested = false
+    /** Captions of diagrams already cropped this session, so the same figure is stored once. */
+    private val croppedDiagramCaptions = java.util.Collections.synchronizedSet(mutableSetOf<String>())
     private val boardCoordinator = BoardExtractionCoordinator(
         remoteClient = HttpBoardExtractionClient(),
         offlineClient = MlKitBoardExtractionClient(),
     )
     private val frameChangeDetector = FrameChangeDetector()
     private val diagramCropper = DiagramCropper(application.filesDir)
+    private val appSettings = me.thimmaiah.voxbox.data.SettingsRepository(application)
     private val diagramVerifier: DiagramVerificationClient = HttpDiagramVerificationClient()
+    private val privacyMasker = me.thimmaiah.voxbox.board.PrivacyMasker()
     /** Diagram checks run beside the frame worker; Stop waits for them so none is lost. */
     private val diagramCheckJobs = java.util.Collections.synchronizedList(mutableListOf<Job>())
     private val syllabusImporter = SyllabusImporter(application)
@@ -405,6 +409,7 @@ class CaptureSessionViewModel(
                 // A new lecture shares no seam with the last one.
                 lastTranscribedTail = ""
                 committedFrameFingerprints.clear()
+                croppedDiagramCaptions.clear()
                 speechPaceTracker.reset()
                 baseFrameIntervalMs = _uiState.value.frameIntervalMs
                 baseChangeThreshold = _uiState.value.changeThreshold
@@ -816,8 +821,13 @@ class CaptureSessionViewModel(
         val session = state.activeSession ?: return deleteTrackedFrame(file)
         val bytes = file.readBytes()
         val decision = frameChangeDetector.evaluate(bytes, state.changeThreshold)
-        val cropDiagrams = diagramCropRequested && decision.accepted
-        if (cropDiagrams) diagramCropRequested = false
+        // Diagrams are cropped from every accepted frame now, not only after "Capture now". Field
+        // test, 15 Nov 2026: the reader found a diagram, but the button press landed while the
+        // previous frame was processing, so it applied to a frame that never came and nothing was
+        // kept. Manual capture still forces a crop; automatic crops are de-duplicated below.
+        val manualCrop = diagramCropRequested && decision.accepted
+        if (manualCrop) diagramCropRequested = false
+        val cropDiagrams = decision.accepted
         VbDebugLog.log(
             "frame",
             "accepted=${decision.accepted} score=${"%.4f".format(decision.score)} " +
@@ -875,14 +885,44 @@ class CaptureSessionViewModel(
         }
         _uiState.update { it.copy(acceptedFrames = it.acceptedFrames + 1, status = "Reading changed board frame…") }
         try {
-            val extraction = boardCoordinator.extract(bytes)
+            // Privacy first: faces are blacked out on the phone, and only the masked image is
+            // uploaded or cropped from. If the filter cannot run, this throws and the frame is
+            // never sent.
+            val masked = privacyMasker.mask(bytes)
+            VbDebugLog.log("privacy", "faces=${masked.facesMasked} bytes=${masked.jpegBytes.size}")
+            val sendBytes = masked.jpegBytes
+            // TEMPORARY, with the debug log: the latest masked frame, so the filter can be checked.
+            runCatching {
+                File(getApplication<Application>().filesDir, "debug").apply { mkdirs() }
+                    .resolve("last-masked-frame.jpg").writeBytes(sendBytes)
+            }
+            val extraction = boardCoordinator.extract(sendBytes)
             val noteId = state.activeNoteId ?: error("The active note is missing.")
-            val regions = if (cropDiagrams) mergeAdjacentRegions(extraction.diagramRegions) else emptyList()
-            VbDebugLog.log("frame", "diagram regions=${extraction.diagramRegions.size} cropped=${regions.size} manual=$cropDiagrams")
+            val regions = if (cropDiagrams) {
+                mergeAdjacentRegions(extraction.diagramRegions).filter { region ->
+                    val key = region.caption.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
+                    // Automatic crops skip slivers (likely a word or a corner, not a figure) and
+                    // figures already stored this session; a manual capture always keeps them.
+                    val bigEnough = region.width * region.height >= 0.04
+                    manualCrop || (bigEnough && (key.isEmpty() || croppedDiagramCaptions.add(key)))
+                }
+            } else {
+                emptyList()
+            }
+            VbDebugLog.log("frame", "diagram regions=${extraction.diagramRegions.size} cropped=${regions.size} manual=$manualCrop")
             val storedCrops = mutableListOf<Pair<String, String>>()
             val assetLinks = regions.mapIndexed { index, region ->
                 val assetToken = "${evidence.id.take(12)}-${index + 1}"
+                // Cropped from the full-resolution original (the 1,600 px masked copy made crops
+                // soft), then faces in the crop are blacked out before it is stored or checked.
                 val stored = diagramCropper.cropAndStore(bytes, region, noteId, assetToken)
+                runCatching {
+                    val cropFile = File(getApplication<Application>().filesDir, stored.relativePath)
+                    cropFile.writeBytes(privacyMasker.mask(cropFile.readBytes()).jpegBytes)
+                }.onFailure { error ->
+                    File(getApplication<Application>().filesDir, stored.relativePath).delete()
+                    throw me.thimmaiah.voxbox.board.PrivacyFilterException("The privacy filter failed on a diagram crop.", error)
+                }
                 storedCrops += stored.relativePath to stored.caption
                 try {
                     sessionRepository.addAsset(
@@ -1095,6 +1135,7 @@ class CaptureSessionViewModel(
                         boardEvidence = boardEvidence,
                         noteDetail = state.noteDetail,
                         customInstruction = state.customInstruction,
+                        autoHeadings = runCatching { appSettings.settings.first().autoHeadings }.getOrDefault(true),
                     ),
                 )
                 }
@@ -1754,6 +1795,7 @@ class CaptureSessionViewModel(
 
     override fun onCleared() {
         audioRecorder.cancelImmediately()
+        runCatching { privacyMasker.close() }
         stopJob?.cancel()
         audioProcessorJob?.cancel()
         frameProcessorJob?.cancel()

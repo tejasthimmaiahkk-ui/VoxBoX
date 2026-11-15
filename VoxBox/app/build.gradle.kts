@@ -178,6 +178,7 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.google.mlkit.text.recognition)
+    implementation(libs.google.mlkit.face.detection)
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)

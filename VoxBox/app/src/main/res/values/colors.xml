@@ -12,6 +12,7 @@
 <resources>
 
     <!-- Accent hues. *_dark variants are the light-theme values (contrast-safe on white). -->
+    <color name="ic_launcher_vb_background">#FFFFFFFF</color>
     <color name="vb_blue">#FF4C7DFF</color>
     <color name="vb_blue_dark">#FF2A5BE0</color>
     <color name="vb_green">#FF22B77E</color>

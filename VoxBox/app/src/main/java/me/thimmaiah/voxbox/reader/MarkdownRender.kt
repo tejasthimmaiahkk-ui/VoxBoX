@@ -197,11 +197,16 @@ private fun MarkdownBlock(
                 .padding(14.dp),
         ) {
             Text(
-                text = block.text,
-                style = bodyStyle.copy(
-                    fontFamily = VbMono,
-                    fontSize = bodyStyle.fontSize * 0.92f,
-                ),
+                text = if (block.isMath) latexToReadable(block.text) else block.text,
+                style = if (block.isMath) {
+                    bodyStyle.copy(
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                        fontStyle = FontStyle.Italic,
+                        fontSize = bodyStyle.fontSize * 1.08f,
+                    )
+                } else {
+                    bodyStyle.copy(fontFamily = VbMono, fontSize = bodyStyle.fontSize * 0.92f)
+                },
                 color = if (block.isMath) {
                     MaterialTheme.colorScheme.primary
                 } else {
@@ -272,8 +277,13 @@ private fun annotate(
     spans.forEach { span ->
         val style = SpanStyle(
             fontWeight = if (span.bold) FontWeight.Bold else null,
-            fontStyle = if (span.italic) FontStyle.Italic else null,
-            fontFamily = if (span.code || span.math) VbMono else null,
+            // Maths reads as maths: an italic serif, converted from LaTeX source (see latexToReadable).
+            fontFamily = when {
+                span.math -> androidx.compose.ui.text.font.FontFamily.Serif
+                span.code -> VbMono
+                else -> null
+            },
+            fontStyle = if (span.italic || span.math) FontStyle.Italic else null,
             color = when {
                 span.math -> highlightColor
                 span.code -> status.fg2
@@ -285,21 +295,33 @@ private fun annotate(
                 androidx.compose.ui.graphics.Color.Unspecified
             },
         )
+        val shown = if (span.math) latexToReadable(span.text) else span.text
         withStyle(style) {
             if (query.isBlank()) {
-                append(span.text)
+                // #tags read as tags, the same ones the Library's revise-by-tag view collects.
+                if (span.code || span.math || '#' !in shown) {
+                    append(shown)
+                } else {
+                    var last = 0
+                    INLINE_TAG.findAll(shown).forEach { match ->
+                        append(shown.substring(last, match.range.first))
+                        withStyle(SpanStyle(color = highlightColor, fontWeight = FontWeight.SemiBold)) { append(match.value) }
+                        last = match.range.last + 1
+                    }
+                    append(shown.substring(last))
+                }
                 return@withStyle
             }
             var index = 0
-            while (index < span.text.length) {
-                val hit = span.text.indexOf(query, index, ignoreCase = true)
+            while (index < shown.length) {
+                val hit = shown.indexOf(query, index, ignoreCase = true)
                 if (hit < 0) {
-                    append(span.text.substring(index))
+                    append(shown.substring(index))
                     break
                 }
-                append(span.text.substring(index, hit))
+                append(shown.substring(index, hit))
                 withStyle(SpanStyle(background = highlightColor.copy(alpha = 0.26f))) {
-                    append(span.text.substring(hit, hit + query.length))
+                    append(shown.substring(hit, hit + query.length))
                 }
                 index = hit + query.length
             }
@@ -368,3 +390,5 @@ private fun ImportantCallout(
         }
     }
 }
+
+private val INLINE_TAG = Regex("(?<![\\w#&/])#(?![0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?\\b)[A-Za-z][\\w-]{1,40}")

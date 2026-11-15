@@ -152,7 +152,18 @@ fun LiveSessionScreen(
             }
             Spacer(Modifier.height(14.dp))
 
-            if (state.mode == CaptureMode.VIDEO) {
+            // The camera is released the moment Stop is pressed. It used to stay bound through the
+            // drain, consolidation and end-of-session check, which kept the camera (and its privacy
+            // indicator) on for many seconds after the student asked it to stop.
+            val cameraLive = state.stage == LiveCaptureStage.STARTING || state.stage == LiveCaptureStage.RUNNING
+            if (state.mode == CaptureMode.VIDEO && !cameraLive) {
+                Text(
+                    text = "Camera off. Finishing the note…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = VbLiveFg2,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+            } else if (state.mode == CaptureMode.VIDEO) {
                 BoardPreview(
                     accepted = state.acceptedFrames,
                     skipped = state.skippedFrames,
@@ -279,6 +290,9 @@ private fun BoardPreview(
             cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
             setEnabledUseCases(CameraController.IMAGE_CAPTURE)
             isTapToFocusEnabled = true
+            // Sharper stills (multi-frame noise reduction) are worth the extra half second at a
+            // 2 s interval: a blurred board is unreadable however good the model is.
+            imageCaptureMode = ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY
         }
     }
     var captureInFlight by remember { mutableStateOf(false) }
@@ -303,19 +317,26 @@ private fun BoardPreview(
     val currentOnFrame by rememberUpdatedState(onFrame)
     DisposableEffect(cameraController) {
         val handler = Handler(Looper.getMainLooper())
+        var samples = 0
         val sampler = object : Runnable {
             override fun run() {
                 if (!captureInFlight) {
                     captureInFlight = true
-                    captureFrame(
-                        context = context,
-                        controller = cameraController,
-                        onSaved = { file, at ->
-                            captureInFlight = false
-                            currentOnFrame(file, at)
-                        },
-                        onError = { captureInFlight = false },
-                    )
+                    val shoot = {
+                        captureFrame(
+                            context = context,
+                            controller = cameraController,
+                            onSaved = { file, at ->
+                                captureInFlight = false
+                                currentOnFrame(file, at)
+                            },
+                            onError = { captureInFlight = false },
+                        )
+                    }
+                    // Field test, 15 Nov 2026: every frame of a screen came out out of focus, steady
+                    // hands or not. Continuous autofocus had settled on the wrong distance and never
+                    // re-tried. Every fourth sample now asks for focus on the centre first.
+                    if (samples++ % 4 == 0) focusCentreThen(cameraController, context, shoot) else shoot()
                 }
                 handler.postDelayed(this, currentInterval)
             }
@@ -622,6 +643,36 @@ private fun formatClock(millis: Long): String {
 }
 
 /** One JPEG to the cache. The frame filter decides whether it is ever uploaded. */
+/** Focuses on the centre of the frame, then runs [then] (after at most about 1.5 s). */
+private fun focusCentreThen(
+    controller: LifecycleCameraController,
+    context: android.content.Context,
+    then: () -> Unit,
+) {
+    val control = controller.cameraControl
+    if (control == null) {
+        then()
+        return
+    }
+    var done = false
+    val handler = Handler(Looper.getMainLooper())
+    val once = {
+        if (!done) {
+            done = true
+            then()
+        }
+    }
+    runCatching {
+        val point = androidx.camera.core.SurfaceOrientedMeteringPointFactory(1f, 1f).createPoint(0.5f, 0.5f)
+        val action = androidx.camera.core.FocusMeteringAction.Builder(
+            point,
+            androidx.camera.core.FocusMeteringAction.FLAG_AF or androidx.camera.core.FocusMeteringAction.FLAG_AE,
+        ).setAutoCancelDuration(3, java.util.concurrent.TimeUnit.SECONDS).build()
+        control.startFocusAndMetering(action).addListener({ once() }, ContextCompat.getMainExecutor(context))
+    }.onFailure { once() }
+    handler.postDelayed({ once() }, 1_500)
+}
+
 private fun captureFrame(
     context: android.content.Context,
     controller: LifecycleCameraController,

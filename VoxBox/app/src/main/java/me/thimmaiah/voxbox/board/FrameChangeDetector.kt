@@ -120,6 +120,22 @@ class FrameChangeDetector(
         // threshold can separate them. Automatic capture stays conservative and rejects both; the
         // manual capture button covers the case where the student can see it matters.
         val settling = compareLuma(awaiting, sample, centeredPixelThreshold)
+        // A scene that keeps changing for this many samples is content in motion (an animated
+        // explanation, a video lecture, writing that never pauses), not a person walking past, who
+        // is gone in two or three. Field test, 15 Nov 2026: an algebra short changed on every 3 s
+        // sample and only one frame in a minute was ever captured. Take the latest frame instead.
+        if (settling.score >= settleRatio * metrics.score && unsettledCount >= MAX_UNSETTLED_SAMPLES) {
+            unsettledLuma = null
+            unsettledCount = 0
+            return acceptedCandidate(
+                sample = sample,
+                accepted = true,
+                score = metrics.score,
+                fingerprint = fingerprint,
+                reason = "Scene kept changing; capturing the latest frame so moving content is not lost.",
+                sharpness = sharpness,
+            )
+        }
         if (settling.score >= settleRatio * metrics.score) {
             // Still moving between samples: someone is in front of the board, not new content.
             unsettledLuma = sample.copyOf()
@@ -233,6 +249,9 @@ private const val MIN_SHARPNESS_FOR_GATE = 0.05
 
 /** Never hold a change back forever: after this many blurred frames the next one is taken. */
 private const val MAX_BLUR_WAITS = 4
+
+/** Consecutive still-moving samples after which the latest frame is taken anyway. */
+private const val MAX_UNSETTLED_SAMPLES = 5
 
 /** Weight of the most-changed tile against the whole-frame score. */
 private const val LOCAL_WEIGHT = 0.6

@@ -36,7 +36,7 @@ data class VbSettings(
     val focusMode: Boolean = false,
     val defaultPolicy: CaptureNotePolicy = CaptureNotePolicy.RUNNABLE,
     val defaultDetail: NoteDetail = NoteDetail.CONCISE,
-    val captureIntervalSec: Int = 8,
+    val captureIntervalSec: Int = 2,
     val changeThresholdPct: Int = 8,
     val keepRawFrames: Boolean = false,
     val keepScreenAwake: Boolean = true,
@@ -44,6 +44,8 @@ data class VbSettings(
     val exportIncludeFlags: Boolean = true,
     val onboarded: Boolean = false,
     val consentAcknowledged: Boolean = false,
+    /** When on, the AI adds headings and sub-headings where the lecturer gave none. */
+    val autoHeadings: Boolean = true,
 )
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore("vb_settings")
@@ -67,6 +69,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setExportIncludeFlags(include: Boolean) = put(Keys.exportFlags, include)
     suspend fun setOnboarded(done: Boolean) = put(Keys.onboarded, done)
     suspend fun setConsentAcknowledged(done: Boolean) = put(Keys.consent, done)
+    suspend fun setAutoHeadings(on: Boolean) = put(Keys.autoHeadings, on)
 
     private suspend fun <T> put(key: Preferences.Key<T>, value: T) {
         context.settingsDataStore.edit { it[key] = value }
@@ -88,6 +91,7 @@ class SettingsRepository(private val context: Context) {
         val exportFlags = booleanPreferencesKey("export_include_flags")
         val onboarded = booleanPreferencesKey("onboarded")
         val consent = booleanPreferencesKey("consent_acknowledged")
+        val autoHeadings = booleanPreferencesKey("auto_headings")
     }
 
     private fun Preferences.toSettings(): VbSettings {
@@ -108,6 +112,7 @@ class SettingsRepository(private val context: Context) {
             exportIncludeFlags = this[Keys.exportFlags] ?: defaults.exportIncludeFlags,
             onboarded = this[Keys.onboarded] ?: defaults.onboarded,
             consentAcknowledged = this[Keys.consent] ?: defaults.consentAcknowledged,
+            autoHeadings = this[Keys.autoHeadings] ?: defaults.autoHeadings,
         )
     }
 }

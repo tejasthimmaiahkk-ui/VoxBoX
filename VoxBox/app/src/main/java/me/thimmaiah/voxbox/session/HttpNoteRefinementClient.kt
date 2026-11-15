@@ -167,6 +167,8 @@ internal fun NoteRefinementRequest.toJson(): JsonObject = buildJsonObject {
     put("syllabusContext", syllabusContext)
     put("noteDetail", noteDetail.wireValue)
     if (customInstruction.isNotBlank()) put("customInstruction", customInstruction.take(500))
+    // Sent only when off, so a proxy that predates the setting still accepts every request.
+    if (!autoHeadings) put("autoHeadings", false)
     put("existingMarkdown", existingMarkdown)
     if (syllabusExcerpts.isNotEmpty()) {
         put("syllabusExcerpts", buildJsonArray {

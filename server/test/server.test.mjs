@@ -401,7 +401,8 @@ test("delta refinement uses bounded note context and selects relevant syllabus t
     title: "Calculus",
     updateMode: "delta",
     baseContentSha256: contentSha256,
-    markdownDelta: "## Power rule\n- $d(x^2)/dx=2x$",
+    // A new topic after earlier notes is divided and spaced by the house style.
+    markdownDelta: "---\n\n## Power rule\n\n- $d(x^2)/dx=2x$",
     corrections: [],
     consumedEvidenceIds: ["segment-1"],
     warnings: [],
@@ -1206,7 +1207,8 @@ test("consolidation merges repeats but keeps every diagram link", async () => {
   const response = await post(base, "/v1/notes/consolidate", { sessionId: "s", requestId: "c-1", noteMarkdown: REPEATED_NOTE });
   assert.equal(response.status, 200);
   const body = await response.json();
-  assert.equal(body.markdown, merged);
+  // The house style applies to the merged note too: # becomes ##, trailing space trimmed.
+  assert.equal(body.markdown, merged.replace("# Stacks", "## Stacks").trim());
   assert.deepEqual(body.mergedTopics, ["Stacks"]);
 });
 

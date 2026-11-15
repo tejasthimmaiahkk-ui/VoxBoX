@@ -64,6 +64,8 @@ data class NoteRefinementRequest(
     val noteDetail: NoteDetail = NoteDetail.CONCISE,
     /** Optional free-text steer. The proxy ranks it below the evidence rules. */
     val customInstruction: String = "",
+    /** Off keeps the lecture's own structure; the AI adds no headings of its own. */
+    val autoHeadings: Boolean = true,
     val noteContext: IncrementalNoteContext? = null,
     val syllabusExcerpts: List<SyllabusContextExcerpt> = emptyList(),
 )

@@ -63,6 +63,13 @@ fun LibraryScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val notes = state.visibleNotes
+    // Revision by tag across the notes in scope (this folder and below, or everything at the top).
+    val sections = remember(state.allBlocks, state.allNotes, state.noteLocations, state.folders, state.selectedFolderId) {
+        state.taggedSections
+    }
+    val tagCounts = remember(sections) { me.thimmaiah.voxbox.notes.tagSummary(sections) }
+    val selectedTag = state.selectedTag
+    val shownSections = if (selectedTag == null) emptyList() else sections.filter { it.tag.equals(selectedTag, ignoreCase = true) }
     var actionsFor by remember { mutableStateOf<NoteEntity?>(null) }
     var renaming by remember { mutableStateOf<NoteEntity?>(null) }
     var deleting by remember { mutableStateOf<NoteEntity?>(null) }
@@ -133,6 +140,30 @@ fun LibraryScreen(
 
                 Spacer(Modifier.height(VbSpace.gap))
 
+                if (tagCounts.isNotEmpty()) {
+                    Text(
+                        text = "Revise by tag",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = LocalVbStatus.current.fg2,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                    ) {
+                        tagCounts.forEach { (tag, count) ->
+                            val label = if (tag == me.thimmaiah.voxbox.notes.IMP_TAG) "IMP · $count" else "#$tag · $count"
+                            androidx.compose.material3.FilterChip(
+                                selected = selectedTag.equals(tag, ignoreCase = true),
+                                onClick = { viewModel.selectTag(if (selectedTag.equals(tag, ignoreCase = true)) null else tag) },
+                                label = { Text(label) },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(VbSpace.gap))
+                }
                 val subfolders = state.visibleFolders
                 if (subfolders.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(VbSpace.gap)) {
@@ -173,7 +204,31 @@ fun LibraryScreen(
                 }
             }
         }
-        if (notes.isEmpty()) {
+        if (selectedTag != null) {
+            item(key = "tag-eyebrow") {
+                VbEyebrow(
+                    (if (selectedTag == me.thimmaiah.voxbox.notes.IMP_TAG) "Important topics" else "#$selectedTag") +
+                        " · ${shownSections.size} across ${shownSections.map { it.noteId }.distinct().size} note(s)",
+                )
+            }
+            items(shownSections.size, key = { index -> "tag-$index-${shownSections[index].noteId}" }) { index ->
+                val section = shownSections[index]
+                VbCard(onClick = { onOpenNote(section.noteId) }, modifier = Modifier.fillMaxWidth()) {
+                    Column {
+                        Text(
+                            text = listOf(section.noteTitle.ifBlank { "Untitled note" }, section.context)
+                                .filter(String::isNotBlank).joinToString(" · "),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = LocalVbStatus.current.fg2,
+                        )
+                        me.thimmaiah.voxbox.reader.MarkdownBody(
+                            markdown = section.markdown,
+                            bodyStyle = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
+        } else if (notes.isEmpty()) {
             item(key = "library-empty") {
                 VbEmptyState(
                     title = if (state.searchQuery.isBlank()) "No notes yet" else "Nothing matches",

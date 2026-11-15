@@ -27,6 +27,10 @@ data class NoteLibraryUiState(
     val folders: List<FolderEntity> = emptyList(),
     val noteLocations: List<NoteLocationEntity> = emptyList(),
     val selectedFolderId: String? = null,
+    /** Every block of every note, for the cross-note revision view (IMP and #tags). */
+    val allBlocks: List<NoteBlockEntity> = emptyList(),
+    /** The tag being revised across notes, or null for the normal note list. */
+    val selectedTag: String? = null,
     val status: String = "Create a note to save structured speech.",
 ) {
     val totalNoteCount: Int
@@ -46,6 +50,28 @@ data class NoteLibraryUiState(
             val folderId = selectedFolderId
                 ?: return notes.filter { filedIds[it.id] == null }
             return notes.filter { filedIds[it.id] == folderId }
+        }
+
+    /**
+     * IMP and #tag sections from the notes in scope: the open folder and everything below it, or every
+     * note at the top level, so a student can revise "everything marked IMP in Physics" at exam time.
+     */
+    val taggedSections: List<TaggedSection>
+        get() {
+            val scopeIds: Set<String>? = selectedFolderId?.let { root ->
+                val folderIds = mutableSetOf(root)
+                var grew = true
+                while (grew) {
+                    val more = folders.filter { it.parentId in folderIds && it.id !in folderIds }.map { it.id }
+                    grew = more.isNotEmpty()
+                    folderIds += more
+                }
+                noteLocations.filter { it.folderId in folderIds }.map { it.noteId }.toSet()
+            }
+            val titles = allNotes.associate { it.id to it.title }
+            return allBlocks
+                .filter { scopeIds == null || it.noteId in scopeIds }
+                .flatMap { block -> extractTaggedSections(block.noteId, titles[block.noteId].orEmpty(), block.content) }
         }
 
     /** Root-to-current path, for the breadcrumb. */
@@ -78,6 +104,11 @@ class NoteLibraryViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             repository.observeNotes().collectLatest { notes ->
                 _uiState.value = _uiState.value.copy(allNotes = notes)
+            }
+        }
+        viewModelScope.launch {
+            database.noteDao().observeAllBlocks().collectLatest { blocks ->
+                _uiState.value = _uiState.value.copy(allBlocks = blocks)
             }
         }
         viewModelScope.launch {
@@ -120,6 +151,10 @@ class NoteLibraryViewModel(application: Application) : AndroidViewModel(applicat
                 status = "${note.title} is ready for blocks.",
             )
         }
+    }
+
+    fun selectTag(tag: String?) {
+        _uiState.value = _uiState.value.copy(selectedTag = tag)
     }
 
     fun updateSearchQuery(query: String) {

@@ -46,6 +46,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -107,6 +109,9 @@ fun NoteReaderScreen(
     // The export used to stop here: a zip was built and its path recorded, and nothing ever
     // turned that into an intent, so the button looked broken. Hand it straight to the system.
     val context = LocalContext.current
+    // Clean view: lesson content only. Remembered across notes and launches.
+    val readerPrefs = remember(context) { context.getSharedPreferences("vb_reader", android.content.Context.MODE_PRIVATE) }
+    var cleanView by remember { mutableStateOf(readerPrefs.getBoolean("clean_view", false)) }
     var exporting by remember { mutableStateOf(false) }
     LaunchedEffect(state.exportZipPath) {
         val path = state.exportZipPath ?: return@LaunchedEffect
@@ -157,6 +162,31 @@ fun NoteReaderScreen(
             VbIconButton(VbIcons.Share, "Share", { sheet = Sheet.SHARE })
         }
         }
+        AnimatedVisibility(visible = !focus) {
+            // A slim toggle under the app bar: hides auto-corrections, fact checks, diagram checks
+            // and review flags so a note can be revised as pure content. Nothing is deleted.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = if (cleanView) "Clean view · review details hidden" else "Clean view",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = LocalVbStatus.current.fg2,
+                    modifier = Modifier.weight(1f),
+                )
+                androidx.compose.material3.Switch(
+                    checked = cleanView,
+                    onCheckedChange = { value ->
+                        cleanView = value
+                        readerPrefs.edit().putBoolean("clean_view", value).apply()
+                    },
+                    modifier = Modifier.semantics { contentDescription = "Clean view: hide review details" },
+                )
+            }
+        }
 
         AnimatedVisibility(
             visible = finding,
@@ -203,7 +233,9 @@ fun NoteReaderScreen(
                 .navigationBarsPadding(),
         ) {
             itemsIndexed(blocks, key = { _, block -> block.id }) { _, block ->
-                val parsed = parseNoteForReview(block.content)
+                val parsed = parseNoteForReview(block.content).let { full ->
+                    if (cleanView) full.copy(body = cleanNoteMarkdown(full.body), warnings = emptyList(), flags = emptyList()) else full
+                }
                 // Pictures render where they were written, between the paragraphs around them.
                 splitAroundDiagramLinks(parsed.body).forEach { segment ->
                     when (segment) {
@@ -212,8 +244,7 @@ fun NoteReaderScreen(
                             bodyStyle = bodyStyle,
                             query = query,
                             onEdit = {
-                                // A live-generated block has no editable form; opening the sheet anyway
-                                // showed an empty field that ignored typing and a Save that did nothing.
+                                // Opens the editor for any text or Markdown block, live notes included.
                                 if (viewModel.startEditing(block)) sheet = Sheet.EDIT
                             },
                         )
@@ -351,23 +382,57 @@ fun NoteReaderScreen(
 
         Sheet.EDIT -> {
             val draft = state.editDraft
+            // TextFieldValue keeps the selection, which the toolbar needs to know what to format.
+            var editor by remember(draft?.blockId) {
+                mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(draft?.content.orEmpty()))
+            }
+            fun format(action: me.thimmaiah.voxbox.notes.FormatAction) {
+                val selection = editor.selection
+                val result = me.thimmaiah.voxbox.notes.applyFormat(
+                    me.thimmaiah.voxbox.notes.EditState(editor.text, selection.min, selection.max),
+                    action,
+                )
+                editor = androidx.compose.ui.text.input.TextFieldValue(
+                    result.text,
+                    androidx.compose.ui.text.TextRange(result.start, result.end),
+                )
+                viewModel.updateEditDraft { it.copy(content = result.text) }
+            }
             ModalBottomSheet(
                 onDismissRequest = {
                     viewModel.cancelEditing()
                     sheet = Sheet.NONE
                 },
-                sheetState = rememberModalBottomSheetState(),
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 shape = VbShape.sheet,
             ) {
                 Column(Modifier.padding(horizontal = VbSpace.screenH, vertical = 8.dp)) {
-                    VbEyebrow("Markdown")
-                    Spacer(Modifier.height(10.dp))
+                    VbEyebrow("Edit note")
+                    Spacer(Modifier.height(8.dp))
+                    // Select text (or put the cursor on a line), then pick a format. Pressing a
+                    // heading or list button again removes it.
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                    ) {
+                        me.thimmaiah.voxbox.notes.FormatAction.entries.forEach { action ->
+                            androidx.compose.material3.AssistChip(
+                                onClick = { format(action) },
+                                label = { Text(action.label) },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
-                        value = draft?.content.orEmpty(),
+                        value = editor,
                         onValueChange = { value ->
-                            viewModel.updateEditDraft { it.copy(content = value) }
+                            editor = value
+                            viewModel.updateEditDraft { it.copy(content = value.text) }
                         },
-                        minLines = 4,
+                        minLines = 8,
+                        maxLines = 18,
                         shape = VbShape.card,
                         modifier = Modifier.fillMaxWidth(),
                     )
