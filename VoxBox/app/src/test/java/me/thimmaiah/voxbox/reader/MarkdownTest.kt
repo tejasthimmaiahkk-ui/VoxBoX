@@ -177,4 +177,18 @@ class MarkdownTest {
         assertEquals(3, blocks.size)
         assertTrue(blocks[1] is MdBlock.Divider)
     }
+
+    @Test
+    fun anImpCalloutKeepsItsMarksTitleAndStructuredBody() {
+        val blocks = parseMarkdownBlocks(
+            "> [!important] IMP · 5 marks\n> **Newton's second law**\n> - \$F = ma\$\n> - unit: newton\n\nAfter",
+        )
+
+        val quote = blocks[0] as MdBlock.Quote
+        assertEquals("important", quote.callout)
+        assertEquals("IMP · 5 marks", quote.title)
+        assertEquals(3, quote.children.size)
+        assertTrue(quote.children[1] is MdBlock.Bullet)
+        assertTrue(blocks[1] is MdBlock.Paragraph)
+    }
 }

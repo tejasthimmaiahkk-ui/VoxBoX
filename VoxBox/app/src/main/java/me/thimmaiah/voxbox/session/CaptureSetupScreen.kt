@@ -28,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -99,6 +100,9 @@ fun CaptureSetupScreen(
         cameraGranted = result[Manifest.permission.CAMERA] ?: cameraGranted
     }
     val ready = micGranted && (!needsCamera || cameraGranted)
+    val syllabusPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.importSyllabus(uri)
+    }
 
     Column(
         modifier = Modifier
@@ -187,12 +191,53 @@ fun CaptureSetupScreen(
         }
         Spacer(Modifier.height(VbSpace.section))
 
+        // Syllabus — the AI's reference for topic names and what is examinable
+        VbSectionHeader("Syllabus for AI reference")
+        Text(
+            text = "Optional. The AI uses it to name topics and spell terms the way your course does. " +
+                "It is never treated as something the lecturer said.",
+            style = MaterialTheme.typography.bodySmall,
+            color = status.fg2,
+        )
+        Spacer(Modifier.height(VbSpace.gap))
+        NoteRadioRow(
+            title = "No syllabus",
+            selected = state.selectedSyllabusId == null,
+            onClick = { viewModel.selectSyllabus(null) },
+        )
+        state.syllabi.take(6).forEach { syllabus ->
+            Spacer(Modifier.height(8.dp))
+            NoteRadioRow(
+                title = syllabus.title.ifBlank { "Untitled syllabus" },
+                selected = state.selectedSyllabusId == syllabus.id,
+                onClick = { viewModel.selectSyllabus(syllabus.id) },
+            )
+        }
+        Spacer(Modifier.height(VbSpace.gap))
+        OutlinedButton(
+            onClick = {
+                syllabusPicker.launch(
+                    arrayOf("application/pdf", "image/*", "text/plain", "text/markdown", "text/x-markdown", "application/octet-stream"),
+                )
+            },
+            shape = VbShape.pill,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Upload syllabus (PDF, photo or text)")
+        }
+        if (state.status.contains("syllabus", ignoreCase = true)) {
+            Spacer(Modifier.height(6.dp))
+            Text(text = state.status, style = MaterialTheme.typography.bodySmall, color = status.fg2)
+        }
+        Spacer(Modifier.height(VbSpace.section))
+
         // 3 — How it is written
         VbSectionHeader("How it is written")
         VbChoiceTile(
             title = "Runnable notes",
-            body = "Structured study notes. Repetition is merged and tangents dropped, but nothing " +
-                "the AI disagrees with is silently changed — it becomes a review flag.",
+            body = "Structured study notes. Repetition is merged and tangents dropped. Topics the " +
+                "lecturer calls important are marked IMP, vague explanations get a labelled AI " +
+                "clarification, and mistakes are corrected beside what was said.",
             selected = state.notePolicy == CaptureNotePolicy.RUNNABLE,
             onClick = { viewModel.setNotePolicy(CaptureNotePolicy.RUNNABLE) },
             modifier = Modifier.fillMaxWidth(),

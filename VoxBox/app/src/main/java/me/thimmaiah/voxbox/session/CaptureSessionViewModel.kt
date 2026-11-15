@@ -29,6 +29,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import me.thimmaiah.voxbox.audio.NOISY_ROOM_SNR_DB
+import me.thimmaiah.voxbox.audio.chunkSnrDb
 import me.thimmaiah.voxbox.audio.AudioTranscription
 import me.thimmaiah.voxbox.audio.AudioTranscriptionClient
 import me.thimmaiah.voxbox.audio.AudioTranscriptionException
@@ -44,6 +46,11 @@ import me.thimmaiah.voxbox.board.BoardExtraction
 import me.thimmaiah.voxbox.board.SpeechPaceTracker
 import me.thimmaiah.voxbox.board.BoardExtractionCoordinator
 import me.thimmaiah.voxbox.board.DiagramCropper
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.joinAll
+import me.thimmaiah.voxbox.board.diagramCheckMarkdown
+import me.thimmaiah.voxbox.board.HttpDiagramVerificationClient
+import me.thimmaiah.voxbox.board.DiagramVerificationClient
 import me.thimmaiah.voxbox.board.FrameChangeDetector
 import me.thimmaiah.voxbox.board.HttpBoardExtractionClient
 import me.thimmaiah.voxbox.board.MlKitBoardExtractionClient
@@ -137,6 +144,9 @@ data class CaptureSessionUiState(
     val skippedFrames: Int = 0,
     val processedFrames: Int = 0,
     val lastFrameChangeScore: Double? = null,
+    /** Smoothed speech-to-noise ratio of recent audio chunks, for the noisy-room hint. */
+    val roomSnrDb: Double? = null,
+    val noisyRoom: Boolean = false,
     val corrections: List<SuggestedCorrection> = emptyList(),
     val warnings: List<String> = emptyList(),
     val status: String = "Choose a capture mode and start a note.",
@@ -194,6 +204,9 @@ class CaptureSessionViewModel(
     )
     private val frameChangeDetector = FrameChangeDetector()
     private val diagramCropper = DiagramCropper(application.filesDir)
+    private val diagramVerifier: DiagramVerificationClient = HttpDiagramVerificationClient()
+    /** Diagram checks run beside the frame worker; Stop waits for them so none is lost. */
+    private val diagramCheckJobs = java.util.Collections.synchronizedList(mutableListOf<Job>())
     private val syllabusImporter = SyllabusImporter(application)
     private val audioRecorder = PcmAudioChunkRecorder(viewModelScope)
 
@@ -329,7 +342,7 @@ class CaptureSessionViewModel(
 
     fun importSyllabus(uri: Uri) {
         viewModelScope.launch {
-            _uiState.update { it.copy(status = "Importing syllabus locally…", error = null) }
+            _uiState.update { it.copy(status = "Reading the syllabus on this phone (PDFs and photos take a few seconds)…", error = null) }
             try {
                 val imported = syllabusImporter.import(uri)
                 val existing = _uiState.value.syllabi.firstOrNull { it.sha256 == imported.sha256 }
@@ -477,6 +490,9 @@ class CaptureSessionViewModel(
             }
             audioProcessorJob?.join()
             frameProcessorJob?.join()
+            // A diagram check looks a reference figure up online and can take half a minute; it
+            // belongs in this note, so Stop waits a bounded time for it rather than dropping it.
+            withTimeoutOrNull(DIAGRAM_CHECK_STOP_WAIT_MS) { diagramCheckJobs.toList().joinAll() }
             finishStoppedSession()
         }
     }
@@ -577,6 +593,7 @@ class CaptureSessionViewModel(
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
+                    VbDebugLog.log("frame", "FAILED ${error::class.simpleName}: ${error.message}")
                     _uiState.update {
                         it.copy(
                             error = error.message ?: "A board frame could not be processed.",
@@ -601,11 +618,19 @@ class CaptureSessionViewModel(
             )
             return
         }
+        val snrDb = chunkSnrDb(chunk.peakRms, chunk.floorRms)
         VbDebugLog.log(
             "audio",
             "chunk offset=${chunk.offsetMs} durationMs=${chunk.durationMs} voicedMs=${chunk.voicedMs} " +
-                "peak=${chunk.peakRms} floor=${chunk.floorRms}",
+                "peak=${chunk.peakRms} floor=${chunk.floorRms} snrDb=${snrDb?.let { "%.1f".format(it) }}",
         )
+        if (snrDb != null) {
+            // Smoothed over chunks so one cough or one bench scrape does not flip the warning.
+            _uiState.update { state ->
+                val smoothed = state.roomSnrDb?.let { it * 0.6 + snrDb * 0.4 } ?: snrDb
+                state.copy(roomSnrDb = smoothed, noisyRoom = smoothed < NOISY_ROOM_SNR_DB)
+            }
+        }
         val queued = storeRecoverableAudio(chunk)
         _uiState.update {
             it.copy(
@@ -854,9 +879,11 @@ class CaptureSessionViewModel(
             val noteId = state.activeNoteId ?: error("The active note is missing.")
             val regions = if (cropDiagrams) mergeAdjacentRegions(extraction.diagramRegions) else emptyList()
             VbDebugLog.log("frame", "diagram regions=${extraction.diagramRegions.size} cropped=${regions.size} manual=$cropDiagrams")
+            val storedCrops = mutableListOf<Pair<String, String>>()
             val assetLinks = regions.mapIndexed { index, region ->
                 val assetToken = "${evidence.id.take(12)}-${index + 1}"
                 val stored = diagramCropper.cropAndStore(bytes, region, noteId, assetToken)
+                storedCrops += stored.relativePath to stored.caption
                 try {
                     sessionRepository.addAsset(
                         NewNoteAsset(
@@ -893,6 +920,14 @@ class CaptureSessionViewModel(
             check(frameChangeDetector.commit(decision)) {
                 "The processed frame baseline could not be committed."
             }
+            if (storedCrops.isNotEmpty()) {
+                val boardContext = listOf(extraction.title, extraction.summary).filter(String::isNotBlank).joinToString(". ")
+                val job = viewModelScope.launch {
+                    storedCrops.forEach { (path, caption) -> checkDiagram(noteId, evidence.id, path, caption, boardContext) }
+                }
+                diagramCheckJobs += job
+                job.invokeOnCompletion { diagramCheckJobs.remove(job) }
+            }
             deleteTrackedFrame(file)
             _uiState.update {
                 it.copy(
@@ -913,6 +948,81 @@ class CaptureSessionViewModel(
             trackedFrameFiles.remove(file.absolutePath)
             // Failed evidence is retained in cache for a bounded retry window instead of being silently lost.
             throw error
+        }
+    }
+
+    /**
+     * Checks one stored diagram crop and, when it is cut off, unclear or wrong, writes the verdict and
+     * any matching openly licensed reference figure directly under the crop. Best effort: the crop is
+     * already in the note, so a failed check only costs the check.
+     */
+    private suspend fun checkDiagram(noteId: String, evidenceId: String, cropPath: String, caption: String, boardContext: String) {
+        val filesDir = getApplication<Application>().filesDir
+        val check = try {
+            diagramVerifier.verify(File(filesDir, cropPath).readBytes(), caption, boardContext)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            VbDebugLog.log("diagram", "check skipped for $cropPath: ${error::class.simpleName}: ${error.message}")
+            return
+        }
+        VbDebugLog.log(
+            "diagram",
+            "check $cropPath quality=${check.quality} name=${check.canonicalName} reference=${check.reference?.title}",
+        )
+        if (check.quality !in setOf("cut_off", "unclear", "wrong")) return
+        var referencePath: String? = null
+        check.reference?.let { reference ->
+            val extension = if (reference.mimeType == "image/png") "png" else if (reference.mimeType == "image/webp") "webp" else "jpg"
+            val relative = cropPath.substringBeforeLast('.') + "-reference.$extension"
+            val target = File(filesDir, relative)
+            runCatching {
+                target.parentFile?.mkdirs()
+                target.writeBytes(reference.imageBytes)
+                sessionRepository.addAsset(
+                    NewNoteAsset(
+                        noteId = noteId,
+                        evidenceId = evidenceId,
+                        kind = NoteAssetKind.DIAGRAM,
+                        localRelativePath = relative,
+                        caption = "Reference: ${check.canonicalName.ifBlank { reference.title }}".take(200),
+                    ),
+                )
+                referencePath = relative
+            }.onFailure { error ->
+                target.delete()
+                VbDebugLog.log("diagram", "reference not stored: ${error.message}")
+            }
+        }
+        val block = diagramCheckMarkdown(check, referencePath)
+        if (block.isBlank()) return
+        noteUpdateMutex.withLock {
+            val latest = _uiState.value
+            val session = latest.activeSession ?: return@withLock
+            val markdown = insertAfterImage(latest.generatedMarkdown, cropPath, block)
+            when (
+                val update = sessionRepository.applyGeneratedMarkdown(
+                    sessionId = session.id,
+                    patchId = "diagram-check-$cropPath",
+                    expectedRevision = latest.revision,
+                    markdown = markdown,
+                )
+            ) {
+                is GeneratedMarkdownUpdateResult.Apply,
+                is GeneratedMarkdownUpdateResult.Duplicate,
+                -> _uiState.update {
+                    it.copy(
+                        revision = update.revision,
+                        generatedMarkdown = markdown,
+                        status = if (referencePath != null) {
+                            "Diagram was ${check.quality.replace('_', ' ')}; a matching reference figure was added."
+                        } else {
+                            "Diagram was ${check.quality.replace('_', ' ')}; it is flagged in the note."
+                        },
+                    )
+                }
+                else -> VbDebugLog.log("diagram", "check not saved: revision moved")
+            }
         }
     }
 
@@ -1033,6 +1143,14 @@ class CaptureSessionViewModel(
             corrections = mergedCorrections,
             warnings = mergedWarnings,
         )
+        // Nothing to write to a note that is still empty (the first board frame of a session showed
+        // a blank board, or a chunk added nothing). Storing it was rejected as "erasing the note",
+        // which failed the frame, left the detector without a baseline and re-sent every later
+        // frame for extraction as if it were the first. Nothing changed, so this is a success.
+        if (finalMarkdown.isBlank() && state.generatedMarkdown.isBlank()) {
+            _uiState.update { it.copy(corrections = mergedCorrections, warnings = mergedWarnings) }
+            return@withLock true
+        }
         when (
             val update = sessionRepository.applyGeneratedMarkdown(
                 sessionId = session.id,
@@ -1056,14 +1174,17 @@ class CaptureSessionViewModel(
                 true
             }
             is GeneratedMarkdownUpdateResult.Conflict -> {
+                VbDebugLog.log("refine", "not committed (conflict): ${update.reason}")
                 showError("Note update conflict: ${update.reason}")
                 false
             }
             is GeneratedMarkdownUpdateResult.Invalid -> {
+                VbDebugLog.log("refine", "not committed (invalid): ${update.reason}")
                 showError("Invalid note update: ${update.reason}")
                 false
             }
             is GeneratedMarkdownUpdateResult.Missing -> {
+                VbDebugLog.log("refine", "not committed (missing): ${update.reason}")
                 showError(update.reason)
                 false
             }
@@ -1879,3 +2000,15 @@ private fun formatTimestamp(milliseconds: Long): String {
 
 private fun synchronizedSetOf(): MutableSet<String> =
     java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+
+private const val DIAGRAM_CHECK_STOP_WAIT_MS = 90_000L
+
+/** Puts [block] on the lines after the image that links [imagePath], or at the end if it moved. */
+internal fun insertAfterImage(markdown: String, imagePath: String, block: String): String {
+    val lines = markdown.split('\n').toMutableList()
+    val at = lines.indexOfFirst { it.contains("](${imagePath})") }
+    if (at < 0) return markdown.trimEnd() + "\n\n" + block + "\n"
+    lines.add(at + 1, "\n" + block + "\n")
+    return lines.joinToString("\n")
+}

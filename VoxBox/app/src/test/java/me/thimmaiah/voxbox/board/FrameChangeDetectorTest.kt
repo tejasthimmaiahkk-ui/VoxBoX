@@ -239,4 +239,86 @@ class FrameChangeDetectorTest {
 
         assertTrue(detector.evaluateSample(baseline.copyOf(), threshold = 0.21).accepted)
     }
+
+    // --- 64 x 64 grid improvements (November 2026) ---
+
+    /** A 64 x 64 board with printed lines of "text" every eight rows. */
+    private fun ruledBoard(): IntArray = IntArray(64 * 64) { index ->
+        val x = index % 64
+        val y = index / 64
+        if (y % 8 == 3 && x in 4..59 && x % 5 != 0) 40 else 230
+    }
+
+    private fun shifted(frame: IntArray, dx: Int, dy: Int): IntArray = IntArray(frame.size) { index ->
+        val x = (index % 64 - dx).coerceIn(0, 63)
+        val y = (index / 64 - dy).coerceIn(0, 63)
+        frame[y * 64 + x]
+    }
+
+    @Test
+    fun aOneCellHandShakeIsNotAChange() {
+        val board = ruledBoard()
+        val result = compareLuma(board, shifted(board, dx = 1, dy = 1))
+        assertTrue("shake score was ${result.score}", result.score < 0.03)
+    }
+
+    @Test
+    fun aSmallFormulaInOneCornerIsNoLongerAveragedAway() {
+        val board = ruledBoard()
+        val withFormula = board.copyOf().also { values ->
+            // An 8 x 8 cell patch: about 1.5 % of the frame, one new equation in a corner.
+            for (y in 54 until 62) for (x in 52 until 60) values[y * 64 + x] = 25
+        }
+        val result = compareLuma(board, withFormula)
+        assertTrue("global part alone would be tiny: ${result.changedFraction}", result.changedFraction < 0.02)
+        assertTrue("local tile score must lift it over the default threshold, was ${result.score}", result.score > 0.21)
+
+        val detector = FrameChangeDetector()
+        assertTrue(detector.commit(detector.evaluateSample(board, threshold = 0.21)))
+        assertTrue(!detector.evaluateSample(withFormula, threshold = 0.21).accepted)
+        assertTrue(detector.evaluateSample(withFormula.copyOf(), threshold = 0.21).accepted)
+    }
+
+    @Test
+    fun aBlurredSettledFrameWaitsForASharpOne() {
+        val detector = FrameChangeDetector()
+        val board = ruledBoard()
+        val changed = board.copyOf().also { values -> for (y in 20 until 40) for (x in 10 until 50) values[y * 64 + x] = 30 }
+        assertTrue(detector.commit(detector.evaluateSample(board, threshold = 0.21, sharpness = 1.0)))
+
+        assertTrue(!detector.evaluateSample(changed, threshold = 0.21, sharpness = 1.0).accepted)
+        val blurred = detector.evaluateSample(changed.copyOf(), threshold = 0.21, sharpness = 0.2)
+        assertTrue(!blurred.accepted)
+        assertTrue(blurred.reason.contains("blurred"))
+        assertTrue(detector.evaluateSample(changed.copyOf(), threshold = 0.21, sharpness = 0.9).accepted)
+    }
+
+    @Test
+    fun relativeSharpnessFallsWithBlurButNotWithErasing() {
+        val side = 64
+        val sharp = ruledBoard()
+        val blurred = IntArray(sharp.size) { index ->
+            val x = index % side
+            val y = index / side
+            var sum = 0
+            var count = 0
+            for (dy in -2..2) for (dx in -2..2) {
+                val nx = (x + dx).coerceIn(0, side - 1)
+                val ny = (y + dy).coerceIn(0, side - 1)
+                sum += sharp[ny * side + nx]
+                count += 1
+            }
+            sum / count
+        }
+        val faint = IntArray(sharp.size) { 230 - (230 - sharp[it]) / 4 }
+        val sharpScore = relativeSharpness(sharp, side, side)
+        assertTrue(relativeSharpness(blurred, side, side) < 0.55 * sharpScore)
+        assertTrue("half-erased writing is not blur", relativeSharpness(faint, side, side) > 0.8 * sharpScore)
+    }
+
+    @Test
+    fun boxAverageUsesEveryPixel() {
+        val image = IntArray(4 * 4) { if (it % 2 == 0) 0 else 200 }
+        assertEquals(listOf(100, 100, 100, 100), boxAverage(image, 4, 4, 2).toList())
+    }
 }

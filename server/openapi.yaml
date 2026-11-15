@@ -168,6 +168,71 @@ paths:
           $ref: "#/components/responses/ProviderFailure"
         "503":
           $ref: "#/components/responses/ProviderNotConfigured"
+  /v1/diagrams/verify:
+    post:
+      tags: [Board]
+      summary: Judge a cropped board diagram and find a matching reference figure
+      description: |
+        Classifies a diagram crop as clear, unclear, cut_off, wrong or not_a_diagram. When it is
+        a damaged copy of a standard textbook figure, searches openly licensed figures on English
+        Wikipedia and Wikimedia Commons, asks a vision model to compare the candidates with the
+        crop, and accepts a match only if the model confirms the same figure, the labels are in
+        English and share real words with the capture. The crop is never replaced; the client
+        shows the reference beside it with title, author and licence. Live notes also gain IMP
+        callouts for examinable content, labelled AI clarifications and a second-model fact
+        check through /v1/notes/refine without any change to that contract.
+      operationId: verifyDiagram
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [imageBase64, mimeType]
+              properties:
+                imageBase64: { type: string }
+                mimeType: { type: string, enum: [image/jpeg, image/png, image/webp] }
+                caption: { type: string, maxLength: 300 }
+                context: { type: string, maxLength: 1500 }
+                subjectHint: { type: string, maxLength: 240 }
+      responses:
+        "200":
+          description: The verdict, and a reference figure with attribution when one matched
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [quality, issues, canonicalName, description, reference, warnings]
+                properties:
+                  quality: { type: string, enum: [clear, unclear, cut_off, wrong, not_a_diagram] }
+                  issues: { type: string }
+                  canonicalName: { type: string }
+                  description: { type: string }
+                  reference:
+                    nullable: true
+                    type: object
+                    properties:
+                      imageBase64: { type: string }
+                      mimeType: { type: string }
+                      title: { type: string }
+                      sourceUrl: { type: string }
+                      author: { type: string }
+                      license: { type: string }
+                      licenseUrl: { type: string }
+                      matchConfidence: { type: number }
+                      matchReason: { type: string }
+                  warnings: { type: array, items: { type: string } }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/ProviderRateLimited"
+        "502":
+          $ref: "#/components/responses/ProviderFailure"
+        "503":
+          $ref: "#/components/responses/ProviderNotConfigured"
 components:
   responses:
     Unauthorized:

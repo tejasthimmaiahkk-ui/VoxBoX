@@ -69,139 +69,143 @@ fun LibraryScreen(
     var creatingFolder by remember { mutableStateOf(false) }
     var movingNote by remember { mutableStateOf<NoteEntity?>(null) }
 
-    Column(
-        Modifier
+    // One scrolling list, header included. With a fixed header above a LazyColumn, landscape left the
+    // list zero pixels tall: title, search and folders filled the screen and no note could be opened.
+    LazyColumn(
+        modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
             .padding(horizontal = VbSpace.screenH),
+        verticalArrangement = Arrangement.spacedBy(VbSpace.gap),
+        contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
     ) {
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = "Library",
-            style = MaterialTheme.typography.displayLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(Modifier.height(16.dp))
-
-        OutlinedTextField(
-            value = state.searchQuery,
-            onValueChange = viewModel::updateSearchQuery,
-            placeholder = { Text("Search notes") },
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(VbIcons.Search),
-                    contentDescription = null,
-                    tint = LocalVbStatus.current.fg3,
-                    modifier = Modifier.size(18.dp),
+        item(key = "library-header") {
+            Column {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "Library",
+                    style = MaterialTheme.typography.displayLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
-            },
-            singleLine = true,
-            shape = VbShape.pill,
-            modifier = Modifier.fillMaxWidth(),
-        )
+                Spacer(Modifier.height(16.dp))
 
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .weight(1f)
-                    .horizontalScroll(rememberScrollState()),
-            ) {
-                Crumb("All notes", active = state.selectedFolderId == null) { viewModel.selectFolder(null) }
-                state.folderPath.forEachIndexed { index, folder ->
-                    Icon(
-                        painter = painterResource(VbIcons.ChevronRight),
-                        contentDescription = null,
-                        tint = LocalVbStatus.current.fg3,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Crumb(label = folder.name, active = index == state.folderPath.lastIndex) {
-                        viewModel.selectFolder(folder.id)
-                    }
-                }
-            }
-            VbIconButton(VbIcons.Plus, "New folder", { creatingFolder = true })
-        }
+                OutlinedTextField(
+                    value = state.searchQuery,
+                    onValueChange = viewModel::updateSearchQuery,
+                    placeholder = { Text("Search notes") },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(VbIcons.Search),
+                            contentDescription = null,
+                            tint = LocalVbStatus.current.fg3,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    singleLine = true,
+                    shape = VbShape.pill,
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
-        Spacer(Modifier.height(VbSpace.gap))
-
-        val subfolders = state.visibleFolders
-        if (subfolders.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(VbSpace.gap)) {
-                subfolders.forEach { folder ->
-                    val count = state.noteLocations.count { it.folderId == folder.id }
-                    VbCard(onClick = { viewModel.selectFolder(folder.id) }, modifier = Modifier.fillMaxWidth()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                painter = painterResource(VbIcons.Folder),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp),
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    text = folder.name,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    text = if (count == 1) "1 note" else "$count notes",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = LocalVbStatus.current.fg2,
-                                )
-                            }
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .weight(1f)
+                            .horizontalScroll(rememberScrollState()),
+                    ) {
+                        Crumb("All notes", active = state.selectedFolderId == null) { viewModel.selectFolder(null) }
+                        state.folderPath.forEachIndexed { index, folder ->
                             Icon(
                                 painter = painterResource(VbIcons.ChevronRight),
                                 contentDescription = null,
                                 tint = LocalVbStatus.current.fg3,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(14.dp),
                             )
+                            Crumb(label = folder.name, active = index == state.folderPath.lastIndex) {
+                                viewModel.selectFolder(folder.id)
+                            }
                         }
                     }
+                    VbIconButton(VbIcons.Plus, "New folder", { creatingFolder = true })
+                }
+
+                Spacer(Modifier.height(VbSpace.gap))
+
+                val subfolders = state.visibleFolders
+                if (subfolders.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(VbSpace.gap)) {
+                        subfolders.forEach { folder ->
+                            val count = state.noteLocations.count { it.folderId == folder.id }
+                            VbCard(onClick = { viewModel.selectFolder(folder.id) }, modifier = Modifier.fillMaxWidth()) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        painter = painterResource(VbIcons.Folder),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            text = folder.name,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Text(
+                                            text = if (count == 1) "1 note" else "$count notes",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = LocalVbStatus.current.fg2,
+                                        )
+                                    }
+                                    Icon(
+                                        painter = painterResource(VbIcons.ChevronRight),
+                                        contentDescription = null,
+                                        tint = LocalVbStatus.current.fg3,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(VbSpace.section))
                 }
             }
-            Spacer(Modifier.height(VbSpace.section))
         }
-
         if (notes.isEmpty()) {
-            VbEmptyState(
-                title = if (state.searchQuery.isBlank()) "No notes yet" else "Nothing matches",
-                body = if (state.searchQuery.isBlank()) {
-                    "Start a capture session and the note will appear here as it is written."
-                } else {
-                    "Try a shorter search. Titles and note text are both searched."
-                },
-            )
+            item(key = "library-empty") {
+                VbEmptyState(
+                    title = if (state.searchQuery.isBlank()) "No notes yet" else "Nothing matches",
+                    body = if (state.searchQuery.isBlank()) {
+                        "Start a capture session and the note will appear here as it is written."
+                    } else {
+                        "Try a shorter search. Titles and note text are both searched."
+                    },
+                )
+            }
         } else {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(VbSpace.gap),
-                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
-            ) {
-                // Grouped by recency rather than listed flat: the note you want is almost
-                // always one from this week, and a date under every row reads as noise.
-                val weekAgo = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
-                val (thisWeek, earlier) = notes.partition { it.updatedAt >= weekAgo }
-                if (thisWeek.isNotEmpty()) {
-                    item(key = "eyebrow-week") {
-                        VbEyebrow("This week")
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    items(thisWeek, key = { it.id }) { note ->
-                        NoteRow(note, onClick = { onOpenNote(note.id) }, onLongClick = { actionsFor = note })
-                    }
+            // Grouped by recency rather than listed flat: the note you want is almost
+            // always one from this week, and a date under every row reads as noise.
+            val weekAgo = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
+            val (thisWeek, earlier) = notes.partition { it.updatedAt >= weekAgo }
+            if (thisWeek.isNotEmpty()) {
+                item(key = "eyebrow-week") {
+                    VbEyebrow("This week")
+                    Spacer(Modifier.height(8.dp))
                 }
-                if (earlier.isNotEmpty()) {
-                    item(key = "eyebrow-earlier") {
-                        Spacer(Modifier.height(10.dp))
-                        VbEyebrow("Earlier")
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    items(earlier, key = { it.id }) { note ->
-                        NoteRow(note, onClick = { onOpenNote(note.id) }, onLongClick = { actionsFor = note })
-                    }
+                items(thisWeek, key = { it.id }) { note ->
+                    NoteRow(note, onClick = { onOpenNote(note.id) }, onLongClick = { actionsFor = note })
+                }
+            }
+            if (earlier.isNotEmpty()) {
+                item(key = "eyebrow-earlier") {
+                    Spacer(Modifier.height(10.dp))
+                    VbEyebrow("Earlier")
+                    Spacer(Modifier.height(8.dp))
+                }
+                items(earlier, key = { it.id }) { note ->
+                    NoteRow(note, onClick = { onOpenNote(note.id) }, onLongClick = { actionsFor = note })
                 }
             }
         }

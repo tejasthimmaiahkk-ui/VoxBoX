@@ -53,7 +53,32 @@ fun findDiagramLinks(markdown: String): List<DiagramLink> =
 
 /** Strips image links from prose that is being rendered as text beside the pictures. */
 fun withoutDiagramLinks(markdown: String): String =
-    imageLink.replace(markdown, "").lines().filter { it.isNotBlank() }.joinToString("\n")
+    imageLink.replace(markdown, "").replace(Regex("\n{3,}"), "\n\n").trim()
+
+/** A piece of a note in reading order: prose, or a picture that sits between two runs of prose. */
+sealed interface NoteSegment {
+    data class Prose(val markdown: String) : NoteSegment
+    data class Picture(val link: DiagramLink) : NoteSegment
+}
+
+/**
+ * Splits a note around its image links, keeping order.
+ *
+ * Pictures used to be collected and drawn after all the text, which separated a diagram from the
+ * paragraph about it, and from the "Diagram check" and reference figure written directly under it.
+ * Blank lines are kept: removing them merged separate callouts and paragraphs into one.
+ */
+fun splitAroundDiagramLinks(markdown: String): List<NoteSegment> {
+    val out = mutableListOf<NoteSegment>()
+    var last = 0
+    imageLink.findAll(markdown).forEach { match ->
+        markdown.substring(last, match.range.first).takeIf { it.isNotBlank() }?.let { out += NoteSegment.Prose(it.trim('\n')) }
+        out += NoteSegment.Picture(DiagramLink(match.groupValues[1], match.groupValues[2]))
+        last = match.range.last + 1
+    }
+    markdown.substring(last).takeIf { it.isNotBlank() }?.let { out += NoteSegment.Prose(it.trim('\n')) }
+    return out
+}
 
 /**
  * A captured board crop, with a tap-to-open lightbox.

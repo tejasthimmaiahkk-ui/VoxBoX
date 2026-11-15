@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -127,10 +129,27 @@ fun LiveSessionScreen(
                 .padding(horizontal = VbSpace.screenH),
         ) {
             LiveHeader(
-                elapsedMs = state.startedAt?.let { System.currentTimeMillis() - it } ?: 0L,
+                startedAt = state.startedAt,
                 revision = state.revision,
                 onCollapse = { confirmingExit = true },
             )
+            if (state.noisyRoom) {
+                Spacer(Modifier.height(8.dp))
+                // The pipeline already filters rumble and tells the transcriber to mark drowned words
+                // [inaudible]; the one thing software cannot do is move the phone closer.
+                Text(
+                    text = "Noisy room (${state.roomSnrDb?.let { "%.0f".format(it) } ?: "?"} dB over the noise). " +
+                        "Rumble is filtered and unclear words are marked [inaudible]; placing the phone " +
+                        "nearer the lecturer helps most.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = VbLiveFg2,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(VbShape.media)
+                        .background(Color(0x33F2A33A))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
             Spacer(Modifier.height(14.dp))
 
             if (state.mode == CaptureMode.VIDEO) {
@@ -206,11 +225,13 @@ fun LiveSessionScreen(
 }
 
 @Composable
-private fun LiveHeader(elapsedMs: Long, revision: Long, onCollapse: () -> Unit) {
-    var now by remember { mutableStateOf(elapsedMs) }
-    LaunchedEffect(Unit) {
+private fun LiveHeader(startedAt: Long?, revision: Long, onCollapse: () -> Unit) {
+    // Ticks on its own: the screen only recomposes when session state changes, so a value computed
+    // by the caller froze the clock at 00:00 during quiet stretches.
+    var elapsedMs by remember { mutableStateOf(0L) }
+    LaunchedEffect(startedAt) {
         while (true) {
-            now = elapsedMs
+            elapsedMs = startedAt?.let { System.currentTimeMillis() - it } ?: 0L
             kotlinx.coroutines.delay(1_000)
         }
     }
@@ -314,10 +335,14 @@ private fun BoardPreview(
         label = "zoom-readout",
     )
 
+    // Square, but never taller than about 40% of the screen: in landscape a full-width square was
+    // taller than the display and pushed the Stop button and the living note off screen.
+    val maxPreviewHeight = (LocalConfiguration.current.screenHeightDp * 0.4f).dp
     Box(
         Modifier
             .fillMaxWidth()
-            .aspectRatio(1f)
+            .heightIn(max = maxPreviewHeight)
+            .aspectRatio(1f, matchHeightConstraintsFirst = true)
             .clip(RoundedCornerShape(28.dp))
             .background(Color.Black)
             .pointerInput(Unit) {

@@ -1,6 +1,11 @@
 package me.thimmaiah.voxbox.reader
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -129,11 +134,16 @@ private fun MarkdownBlock(
         }
 
         is MdBlock.Quote -> {
+            val kind = block.callout?.lowercase()
+            if (kind == "important") {
+                ImportantCallout(block, bodyStyle, query, onEdit)
+                return
+            }
             // A callout carries meaning the app depends on: a "note" callout is where an accepted
             // AI suggestion is recorded, and it has to look unlike the lecturer's own words.
-            val tone = when (block.callout?.lowercase()) {
-                "warning", "caution" -> status.review
-                "note", "info", "tip" -> MaterialTheme.colorScheme.primary
+            val tone = when (kind) {
+                "warning", "caution", "danger", "bug" -> status.review
+                "note", "info", "tip", "abstract", "example" -> MaterialTheme.colorScheme.primary
                 else -> status.fg3
             }
             Row(
@@ -155,17 +165,21 @@ private fun MarkdownBlock(
                 Column {
                     if (block.callout != null) {
                         Text(
-                            text = block.callout.uppercase(),
+                            text = (block.title ?: block.callout).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = tone,
                         )
                         Spacer(Modifier.height(4.dp))
                     }
-                    Text(
-                        text = annotate(block.spans, query, MaterialTheme.colorScheme.primary),
-                        style = bodyStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+                    if (block.callout != null && block.children.isNotEmpty()) {
+                        block.children.forEach { child -> MarkdownBlock(child, bodyStyle, query, onEdit) }
+                    } else {
+                        Text(
+                            text = annotate(block.spans, query, MaterialTheme.colorScheme.primary),
+                            style = bodyStyle,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
             }
         }
@@ -289,6 +303,68 @@ private fun annotate(
                 }
                 index = hit + query.length
             }
+        }
+    }
+}
+
+
+/** Amber, chosen to read as "marked by the teacher" in both themes and to survive greyscale print. */
+private val ImpAmber = Color(0xFFF2A33A)
+private val ImpInk = Color(0xFF3A2400)
+
+/**
+ * A section the lecturer flagged as examinable ("this comes for 5 marks"): a highlighted
+ * background and an IMP marker, so it is the first thing a student sees when revising.
+ */
+@Composable
+private fun ImportantCallout(
+    block: MdBlock.Quote,
+    bodyStyle: TextStyle,
+    query: String,
+    onEdit: (() -> Unit)?,
+) {
+    val detail = block.title
+        ?.replace(Regex("^IMP\\b\\s*[·:\\-]?\\s*", RegexOption.IGNORE_CASE), "")
+        ?.trim()
+        .orEmpty()
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .clip(VbShape.media)
+            .background(ImpAmber.copy(alpha = 0.16f))
+            .border(1.5.dp, ImpAmber, VbShape.media)
+            .semantics { contentDescription = "Important for the exam" + if (detail.isNotEmpty()) ", $detail" else "" }
+            .padding(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "IMP",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black, letterSpacing = 1.sp),
+                color = ImpInk,
+                modifier = Modifier
+                    .clip(VbShape.pill)
+                    .background(ImpAmber)
+                    .padding(horizontal = 10.dp, vertical = 3.dp),
+            )
+            if (detail.isNotEmpty()) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = detail,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        if (block.children.isNotEmpty()) {
+            block.children.forEach { child -> MarkdownBlock(child, bodyStyle, query, onEdit) }
+        } else {
+            Text(
+                text = annotate(block.spans, query, MaterialTheme.colorScheme.primary),
+                style = bodyStyle,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
         }
     }
 }

@@ -204,19 +204,22 @@ fun NoteReaderScreen(
         ) {
             itemsIndexed(blocks, key = { _, block -> block.id }) { _, block ->
                 val parsed = parseNoteForReview(block.content)
-                val diagrams = findDiagramLinks(parsed.body)
-                val prose = if (diagrams.isEmpty()) parsed.body else withoutDiagramLinks(parsed.body)
-                MarkdownBody(
-                    markdown = prose,
-                    bodyStyle = bodyStyle,
-                    query = query,
-                    onEdit = {
-                        // A live-generated block has no editable form; opening the sheet anyway
-                        // showed an empty field that ignored typing and a Save that did nothing.
-                        if (viewModel.startEditing(block)) sheet = Sheet.EDIT
-                    },
-                )
-                diagrams.forEach { link -> DiagramBlock(link) }
+                // Pictures render where they were written, between the paragraphs around them.
+                splitAroundDiagramLinks(parsed.body).forEach { segment ->
+                    when (segment) {
+                        is NoteSegment.Prose -> MarkdownBody(
+                            markdown = segment.markdown,
+                            bodyStyle = bodyStyle,
+                            query = query,
+                            onEdit = {
+                                // A live-generated block has no editable form; opening the sheet anyway
+                                // showed an empty field that ignored typing and a Save that did nothing.
+                                if (viewModel.startEditing(block)) sheet = Sheet.EDIT
+                            },
+                        )
+                        is NoteSegment.Picture -> DiagramBlock(segment.link)
+                    }
+                }
                 parsed.warnings.forEach { warning ->
                     Text(
                         text = warning,

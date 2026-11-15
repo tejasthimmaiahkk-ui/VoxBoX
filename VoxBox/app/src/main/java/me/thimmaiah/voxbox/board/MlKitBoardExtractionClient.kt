@@ -48,7 +48,7 @@ class MlKitBoardExtractionClient(
 
 private const val MAX_OCR_IMAGE_DIMENSION = 2_560
 
-private fun decodeOcrBitmap(jpegBytes: ByteArray): Bitmap {
+internal fun decodeOcrBitmap(jpegBytes: ByteArray): Bitmap {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.size, bounds)
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {

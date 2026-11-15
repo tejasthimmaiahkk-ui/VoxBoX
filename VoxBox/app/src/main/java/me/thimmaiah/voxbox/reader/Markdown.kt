@@ -12,7 +12,19 @@ sealed interface MdBlock {
     data class Paragraph(val spans: List<MdSpan>) : MdBlock
     data class Bullet(val depth: Int, val spans: List<MdSpan>) : MdBlock
     data class Numbered(val depth: Int, val number: Int, val spans: List<MdSpan>) : MdBlock
-    data class Quote(val callout: String?, val spans: List<MdSpan>) : MdBlock
+    /**
+     * A block quote, or an Obsidian callout (`> [!important] IMP · 5 marks`).
+     *
+     * [title] is the callout's first-line title and [children] its body parsed as Markdown, so a
+     * callout can hold bullets, numbered steps and equations. [spans] keeps the flattened text for
+     * search and for plain quotes.
+     */
+    data class Quote(
+        val callout: String?,
+        val spans: List<MdSpan>,
+        val title: String? = null,
+        val children: List<MdBlock> = emptyList(),
+    ) : MdBlock
     /** Fenced code, or a `$$…$$` display equation. Rendered monospaced and horizontally scrolled. */
     data class Code(val text: String, val isMath: Boolean) : MdBlock
     /** A ```mermaid block the app can draw itself; see [parseDiagram]. */
@@ -140,13 +152,24 @@ fun parseMarkdownBlocks(markdown: String): List<MdBlock> {
             val content = trimmed.removePrefix(">").trim()
             val callout = calloutPrefix.matchEntire(content)
             if (callout != null) {
-                val rest = StringBuilder(callout.groupValues[2])
+                val heading = callout.groupValues[2].trim()
+                val body = mutableListOf<String>()
                 index += 1
                 while (index < lines.size && lines[index].trim().startsWith(">")) {
-                    rest.append(' ').append(lines[index].trim().removePrefix(">").trim())
+                    // Strip one quote level and at most one following space, keeping list indentation.
+                    body += lines[index].trim().removePrefix(">").removePrefix(" ")
                     index += 1
                 }
-                blocks += MdBlock.Quote(callout.groupValues[1], parseInline(rest.toString().trim()))
+                val bodyText = body.joinToString("\n").trim()
+                // "> [!note] text" with no body lines is a one-line callout whose text is the body.
+                val title = heading.takeIf { it.isNotEmpty() && bodyText.isNotEmpty() }
+                val content = if (bodyText.isNotEmpty()) bodyText else heading
+                blocks += MdBlock.Quote(
+                    callout = callout.groupValues[1],
+                    spans = parseInline(listOf(heading, bodyText).filter(String::isNotEmpty).joinToString(" ").replace('\n', ' ')),
+                    title = title,
+                    children = parseMarkdownBlocks(content),
+                )
             } else {
                 val rest = StringBuilder(content)
                 index += 1

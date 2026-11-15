@@ -166,6 +166,7 @@ class PcmAudioChunkRecorder(
             softTargetBytes = evenBytes(bytesPerSecond * softChunkDurationMs / 1_000),
             pauseBytes = evenBytes(bytesPerSecond * pauseMs / 1_000),
         )
+        val highPass = HighPassFilter(sampleRate)
         while (job?.isActive == true && !requestedStop) {
             val count = activeRecorder.read(readBuffer, 0, readBuffer.size, AudioRecord.READ_BLOCKING)
             if (count < 0) {
@@ -173,6 +174,8 @@ class PcmAudioChunkRecorder(
                 throw IllegalStateException("Microphone read failed ($count).")
             }
             if (count == 0) continue
+            // Fan, air-conditioning and handling rumble out before voice-activity detection.
+            highPass.process(readBuffer, 0, count - count % 2)
             accumulator.append(readBuffer, count = count).forEach(onChunk)
         }
         accumulator.finish()?.let(onChunk)

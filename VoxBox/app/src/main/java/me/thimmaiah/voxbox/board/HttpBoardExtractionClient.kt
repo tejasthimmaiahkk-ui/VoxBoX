@@ -50,7 +50,7 @@ class HttpBoardExtractionClient(
     override suspend fun extract(jpegBytes: ByteArray): BoardExtraction = withContext(Dispatchers.IO) {
         requireValidJpeg(jpegBytes)
         val requestBody = buildJsonObject {
-            put("imageBase64", Base64.getEncoder().encodeToString(jpegBytes))
+            put("imageBase64", Base64.getEncoder().encodeToString(prepareFrameForUpload(jpegBytes)))
             put("mimeType", "image/jpeg")
         }.toString().toByteArray(StandardCharsets.UTF_8)
 

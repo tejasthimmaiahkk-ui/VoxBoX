@@ -62,4 +62,18 @@ class DiagramLinkTest {
 
         assertTrue(resolved!!.path.replace('\\', '/').endsWith("files/note-assets/n1/a.jpg"))
     }
+
+    @Test
+    fun picturesStayInReadingOrderAndCalloutsStaySeparate() {
+        val markdown = "> [!important] IMP\n> F = ma\n\n> [!warning] Fact check\n> x\n\n![Board](note-assets/a.jpg)\n\n" +
+            "> [!info] Diagram check · cut off\n> missing layers\n\n![Reference: OSI](note-assets/a-reference.png)\n\nCredit."
+        val segments = splitAroundDiagramLinks(markdown)
+
+        assertEquals(5, segments.size)
+        assertTrue((segments[0] as NoteSegment.Prose).markdown.contains("\n\n> [!warning]"))
+        assertEquals("note-assets/a.jpg", (segments[1] as NoteSegment.Picture).link.path)
+        assertTrue((segments[2] as NoteSegment.Prose).markdown.startsWith("> [!info] Diagram check"))
+        assertEquals("note-assets/a-reference.png", (segments[3] as NoteSegment.Picture).link.path)
+        assertEquals("Credit.", (segments[4] as NoteSegment.Prose).markdown)
+    }
 }

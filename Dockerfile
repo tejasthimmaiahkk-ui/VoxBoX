@@ -14,6 +14,7 @@ WORKDIR /app
 # The proxy has no runtime dependencies, so there is no install step and no lockfile to honour.
 COPY server/package.json ./
 COPY server/server.mjs ./
+COPY server/intelligence.mjs ./
 
 # Never run as root.
 USER node
