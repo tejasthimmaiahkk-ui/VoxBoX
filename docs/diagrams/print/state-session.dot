@@ -1,0 +1,29 @@
+digraph G {
+
+  graph [fontname="Times New Roman,", fontsize=13, pad="0.15", nodesep=0.35, ranksep=0.45, bgcolor="white",
+         newrank=true, splines=spline];
+  node  [fontname="Times New Roman,", fontsize=12, shape=box, style="rounded,filled", fillcolor="#DEE8F8",
+         color="#3460B0", penwidth=1.2, margin="0.12,0.06", fontcolor="#1C202A"];
+  edge  [fontname="Times New Roman,", fontsize=10.5, color="#485060", arrowsize=0.7, penwidth=1.1, fontcolor="#30343C"];
+
+  graph [ranksep=0.45, nodesep=0.5];
+  start [shape=circle, style=filled, fillcolor="#1C202A", width=0.22, fixedsize=true, label=""];
+  prep [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" STYLE="rounded" COLOR="#624EB0" BGCOLOR="#E9E4F8" CELLSPACING="0" CELLPADDING="5"><TR><TD><B>PREPARING</B></TD></TR><HR/><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="10.5">entry / create note row<BR ALIGN="LEFT"/>entry / create living block<BR ALIGN="LEFT"/>do / request permissions<BR ALIGN="LEFT"/>revision = 0<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  run [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" STYLE="rounded" COLOR="#2E7A40" BGCOLOR="#DFF0E2" CELLSPACING="0" CELLPADDING="5"><TR><TD><B>RUNNING</B></TD></TR><HR/><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="10.5">do / record audio<BR ALIGN="LEFT"/>do / sample camera<BR ALIGN="LEFT"/>do / adapt sampling<BR ALIGN="LEFT"/>do / append deltas<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  deg [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" STYLE="rounded" COLOR="#A86C14" BGCOLOR="#FCEED6" CELLSPACING="0" CELLPADDING="5"><TR><TD><B>DEGRADED</B></TD></TR><HR/><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="10.5">entry / retain WAV<BR ALIGN="LEFT"/>do / warn the student<BR ALIGN="LEFT"/>do / keep recording<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  fin [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" STYLE="rounded" COLOR="#3460B0" BGCOLOR="#DEE8F8" CELLSPACING="0" CELLPADDING="5"><TR><TD><B>FINALISING</B></TD></TR><HR/><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="10.5">entry / flush queue<BR ALIGN="LEFT"/>do / verification pass<BR ALIGN="LEFT"/>do / attach findings<BR ALIGN="LEFT"/>exit / stop camera<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  done [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" STYLE="rounded" COLOR="#1E767A" BGCOLOR="#DBF0F0" CELLSPACING="0" CELLPADDING="5"><TR><TD><B>COMPLETE</B></TD></TR><HR/><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="10.5">entry / stoppedAt = now<BR ALIGN="LEFT"/>note becomes readable<BR ALIGN="LEFT"/>assets retained<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  ab [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" STYLE="rounded" COLOR="#A83434" BGCOLOR="#FAE2E2" CELLSPACING="0" CELLPADDING="5"><TR><TD><B>ABANDONED</B></TD></TR><HR/><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="10.5">entry / retain evidence<BR ALIGN="LEFT"/>note kept, marked partial<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  end [shape=doublecircle, style=filled, fillcolor="#1C202A", width=0.18, fixedsize=true, label=""];
+  start -> prep;
+  prep -> run [label="permissions granted"];
+  run -> run [label="tuning changed /\npersist interval,\nthreshold"];
+  run -> deg [label="network or\nquota failure"];
+  deg -> run [label="recovered"];
+  run -> fin [label="stop pressed"];
+  fin -> done [label="all work flushed"];
+  fin -> ab [label="verification\ncannot run"];
+  deg -> ab [label="process killed /\nstorage exhausted"];
+  done -> end; ab -> end;
+
+}

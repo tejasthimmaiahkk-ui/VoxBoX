@@ -1,0 +1,55 @@
+digraph G {
+
+  graph [fontname="Times New Roman,", fontsize=13, pad="0.15", nodesep=0.35, ranksep=0.45, bgcolor="white",
+         newrank=true, splines=spline];
+  node  [fontname="Times New Roman,", fontsize=12, shape=box, style="rounded,filled", fillcolor="#DEE8F8",
+         color="#3460B0", penwidth=1.2, margin="0.12,0.06", fontcolor="#1C202A"];
+  edge  [fontname="Times New Roman,", fontsize=10.5, color="#485060", arrowsize=0.7, penwidth=1.1, fontcolor="#30343C"];
+
+  graph [rankdir=LR, ranksep=0.5, nodesep=0.12];
+  stu [shape=plaintext, style="", label=<<TABLE BORDER="0" CELLPADDING="1"><TR><TD><FONT POINT-SIZE="22">&#x1F9CD;</FONT></TD></TR><TR><TD><B>Student</B></TD></TR><TR><TD><FONT POINT-SIZE="10.5">primary actor</FONT></TD></TR></TABLE>>];
+  lec [shape=plaintext, style="", label=<<TABLE BORDER="0" CELLPADDING="1"><TR><TD><FONT POINT-SIZE="22">&#x1F9CD;</FONT></TD></TR><TR><TD><B>Lecturer</B></TD></TR><TR><TD><FONT POINT-SIZE="10.5">passive source</FONT></TD></TR></TABLE>>];
+  proxy [shape=plaintext, style="", label=<<TABLE BORDER="0" CELLPADDING="1"><TR><TD><FONT POINT-SIZE="22">&#x1F9CD;</FONT></TD></TR><TR><TD><B>AI proxy</B></TD></TR><TR><TD><FONT POINT-SIZE="10.5">supporting actor</FONT></TD></TR></TABLE>>];
+  subgraph cluster_0 { label=<<B>Preparation</B>>; style="rounded,dashed"; color="#624EB0"; fontsize=12;
+  syl [shape=ellipse, fillcolor="#E9E4F8", color="#624EB0", style=filled, label=<<B>Import syllabus</B><BR/><FONT POINT-SIZE="10.5">PDF, image or text</FONT>>, margin="0.05,0.02"];
+  mode [shape=ellipse, fillcolor="#E9E4F8", color="#624EB0", style=filled, label=<<B>Choose capture mode</B><BR/><FONT POINT-SIZE="10.5">audio or board</FONT>>, margin="0.05,0.02"];
+  pol [shape=ellipse, fillcolor="#E9E4F8", color="#624EB0", style=filled, label=<<B>Set note policy</B><BR/><FONT POINT-SIZE="10.5">concise or detailed</FONT>>, margin="0.05,0.02"];
+}
+subgraph cluster_1 { label=<<B>Capture</B>>; style="rounded,dashed"; color="#1E767A"; fontsize=12;
+  run [shape=ellipse, fillcolor="#DBF0F0", color="#1E767A", style=filled, label=<<B>Run a live session</B>>, margin="0.05,0.02"];
+  manual [shape=ellipse, fillcolor="#DBF0F0", color="#1E767A", style=filled, label=<<B>Capture a frame now</B><BR/><FONT POINT-SIZE="10.5">manual override</FONT>>, margin="0.05,0.02"];
+  tune [shape=ellipse, fillcolor="#DBF0F0", color="#1E767A", style=filled, label=<<B>Tune while running</B><BR/><FONT POINT-SIZE="10.5">interval, sensitivity</FONT>>, margin="0.05,0.02"];
+  recover [shape=ellipse, fillcolor="#DBF0F0", color="#1E767A", style=filled, label=<<B>Recover retained audio</B><BR/><FONT POINT-SIZE="10.5">after a failure</FONT>>, margin="0.05,0.02"];
+}
+subgraph cluster_2 { label=<<B>Automatic behaviour</B>>; style="rounded,dashed"; color="#2E7A40"; fontsize=12;
+  trans [shape=ellipse, fillcolor="#DFF0E2", color="#2E7A40", style=filled, label=<<B>Transcribe speech</B>>, margin="0.05,0.02"];
+  detect [shape=ellipse, fillcolor="#DFF0E2", color="#2E7A40", style=filled, label=<<B>Detect board change</B><BR/><FONT POINT-SIZE="10.5">on device</FONT>>, margin="0.05,0.02"];
+  extract [shape=ellipse, fillcolor="#DFF0E2", color="#2E7A40", style=filled, label=<<B>Extract board content</B><BR/><FONT POINT-SIZE="10.5">text, equations</FONT>>, margin="0.05,0.02"];
+  append [shape=ellipse, fillcolor="#DFF0E2", color="#2E7A40", style=filled, label=<<B>Append note delta</B><BR/><FONT POINT-SIZE="10.5">revision guarded</FONT>>, margin="0.05,0.02"];
+  adapt [shape=ellipse, fillcolor="#DFF0E2", color="#2E7A40", style=filled, label=<<B>Adapt sampling rate</B><BR/><FONT POINT-SIZE="10.5">from speech pace</FONT>>, margin="0.05,0.02"];
+  verify [shape=ellipse, fillcolor="#DFF0E2", color="#2E7A40", style=filled, label=<<B>Verify against evidence</B><BR/><FONT POINT-SIZE="10.5">fact check</FONT>>, margin="0.05,0.02"];
+}
+subgraph cluster_3 { label=<<B>After the lecture</B>>; style="rounded,dashed"; color="#A86C14"; fontsize=12;
+  read [shape=ellipse, fillcolor="#FCEED6", color="#A86C14", style=filled, label=<<B>Read the note</B><BR/><FONT POINT-SIZE="10.5">rendered Markdown</FONT>>, margin="0.05,0.02"];
+  flag [shape=ellipse, fillcolor="#FCEED6", color="#A86C14", style=filled, label=<<B>Resolve a review flag</B>>, margin="0.05,0.02"];
+  folder [shape=ellipse, fillcolor="#FCEED6", color="#A86C14", style=filled, label=<<B>Organise and tag</B><BR/><FONT POINT-SIZE="10.5">folders, revise by tag</FONT>>, margin="0.05,0.02"];
+  rename [shape=ellipse, fillcolor="#FCEED6", color="#A86C14", style=filled, label=<<B>Rename or delete</B><BR/><FONT POINT-SIZE="10.5">confirmed</FONT>>, margin="0.05,0.02"];
+  export [shape=ellipse, fillcolor="#FCEED6", color="#A86C14", style=filled, label=<<B>Export and share</B><BR/><FONT POINT-SIZE="10.5">ZIP with assets</FONT>>, margin="0.05,0.02"];
+}
+  {rank=same; stu; lec}
+  {rank=same; syl; mode; pol; run; manual; tune; recover}
+  {rank=same; trans; detect; extract; append; adapt; verify; read; flag; folder; rename; export}
+  stu -> run [style=invis]; run -> trans [style=invis]; trans -> proxy [style=invis];
+  edge [arrowhead=none, constraint=false];
+  stu -> syl; stu -> mode; stu -> pol; stu -> run; stu -> read; stu -> folder; stu -> rename; stu -> flag;
+  lec -> run [style=dashed];
+  edge [style=dashed, arrowhead=vee, fontsize=10.5];
+  run -> trans [label="«include»"]; run -> detect [label="«include»"]; detect -> extract [label="«include»"];
+  extract -> append [label="«include»"]; trans -> append [label="«include»"]; run -> adapt [label="«include»"];
+  verify -> run [label="«extend»"]; verify -> flag [label="«include»"];
+  manual -> run [label="«extend»"]; tune -> run [label="«extend»"]; recover -> run [label="«extend»"];
+  export -> read [label="«extend»"];
+  edge [style=solid, arrowhead=none];
+  trans -> proxy; extract -> proxy; append -> proxy; verify -> proxy;
+
+}

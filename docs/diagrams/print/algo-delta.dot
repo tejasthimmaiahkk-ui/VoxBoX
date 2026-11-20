@@ -1,0 +1,25 @@
+digraph G {
+
+  graph [fontname="Times New Roman,", fontsize=13, pad="0.15", nodesep=0.35, ranksep=0.45, bgcolor="white",
+         newrank=true, splines=spline];
+  node  [fontname="Times New Roman,", fontsize=12, shape=box, style="rounded,filled", fillcolor="#DEE8F8",
+         color="#3460B0", penwidth=1.2, margin="0.12,0.06", fontcolor="#1C202A"];
+  edge  [fontname="Times New Roman,", fontsize=10.5, color="#485060", arrowsize=0.7, penwidth=1.1, fontcolor="#30343C"];
+
+  graph [ranksep=0.28, nodesep=0.3];
+  sent [shape=plaintext, style="", margin=0, fontsize=11, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#78808E"><TR><TD BGCOLOR="#DFF0E2" COLSPAN="2"><B>Sent with every request</B></TD><TD BGCOLOR="#FAE2E2"><B>Never sent</B></TD></TR><TR><TD>Syllabus extract</TD><TD>at most 4,000 characters</TD><TD>the whole note</TD></TR><TR><TD>Note outline</TD><TD>headings, at most 4,000</TD><TD>previous evidence</TD></TR><TR><TD>Recent Markdown</TD><TD>tail, at most 6,000</TD><TD>any student identifier</TD></TR><TR><TD>New evidence</TD><TD>this chunk only</TD><TD></TD></TR><TR><TD>baseHash, revision</TD><TD>SHA-256, integer</TD><TD></TD></TR></TABLE>>];
+  s0 [fillcolor="#DEE8F8", color="#3460B0", label=<<B>1. Read state</B><BR/><FONT POINT-SIZE="10.5">rev = 7, hash = 4f2a…</FONT>>];
+  s1 [fillcolor="#DEE8F8", color="#3460B0", label=<<B>2. Build request</B><BR/><FONT POINT-SIZE="10.5">bounded context + hash + rev</FONT>>];
+  s2 [fillcolor="#E9E4F8", color="#624EB0", label=<<B>3. Call the proxy</B><BR/><FONT POINT-SIZE="10.5">schema-validated response only</FONT>>];
+  s3 [fillcolor="#FCEED6", color="#A86C14", label=<<B>4. Ground the delta</B><BR/><FONT POINT-SIZE="10.5">overlap ratio ≥ 0.25</FONT>>];
+  s4 [fillcolor="#FCEED6", color="#A86C14", label=<<B>5. Re-read state</B><BR/><FONT POINT-SIZE="10.5">still rev = 7?</FONT>>];
+  s5 [fillcolor="#DFF0E2", color="#2E7A40", label=<<B>6. Append + bump</B><BR/><FONT POINT-SIZE="10.5">rev becomes 8, one transaction</FONT>>];
+  sent -> s0 [style=invis];
+  s0 -> s1 -> s2 -> s3 -> s4 -> s5;
+  s3 -> s0 [label="ratio below the floor:\ndiscard, keep the evidence", constraint=false, color="#A83434", fontcolor="#A83434"];
+  s4 -> s1 [label="revision moved:\nrebuild against new state", constraint=false, color="#A83434", fontcolor="#A83434"];
+  cost [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#78808E" BGCOLOR="#FAFBFD" CELLSPACING="0" CELLPADDING="7"><TR><TD ALIGN="LEFT"><B>Cost, measured</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="11">Request size stays near 14,000 characters however long the lecture runs.<BR ALIGN="LEFT"/>Re-sending the whole note instead grows every call; at 50 minutes the<BR ALIGN="LEFT"/>bounded form is about 17 times cheaper per call.<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  why [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#78808E" BGCOLOR="#FAFBFD" CELLSPACING="0" CELLPADDING="7"><TR><TD ALIGN="LEFT"><B>Why optimistic and not locking</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="11">The audio and board pipelines can append to the same note at once. A lock<BR ALIGN="LEFT"/>would stall the camera behind a slow transcription; an optimistic check costs<BR ALIGN="LEFT"/>one read, and the loser rebuilds against the new state. The SHA-256 catches an<BR ALIGN="LEFT"/>edit that changed the text without changing the revision count.<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  s5 -> cost [style=invis]; cost -> why [style=invis];
+
+}

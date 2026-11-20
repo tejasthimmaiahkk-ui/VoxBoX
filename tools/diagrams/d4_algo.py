@@ -331,8 +331,11 @@ def overlap_speaker():
          "chunk 2, 18 - 40 s  (2 s earlier)")
     c.rect(440, y1, 90, 54, fill=(255, 246, 214), stroke=P.amber_s, radius=5, width=1.2)
     c.text(485, y1 + 27, "overlap", size=8.6, bold=True, anchor="cm", color=P.amber_s)
-    c.arrow([(590, y1 + 124), (590, y1 + 78)], color=L, width=1.3,
-            label="trimRepeatedPrefix", label_size=8.6)
+    # Arrow sits in the gap under the overlap box; its label goes to the left of chunk 2, where
+    # it no longer lands on top of the chunk's own caption.
+    c.arrow([(485, y1 + 70), (485, y1 + 56)], color=L, width=1.3)
+    c.text(430, y1 + 97, "trimRepeatedPrefix removes the repeated words", size=8.6,
+           bold=True, anchor="rm", color=L)
     band(920, 400, y1 + 35, "\"...the derivative of a product is given by...\"",
          P.blue, P.blue_s, "joined transcript, no word lost, no word doubled")
 

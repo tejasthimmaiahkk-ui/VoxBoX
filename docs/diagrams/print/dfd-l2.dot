@@ -1,0 +1,37 @@
+digraph G {
+
+  graph [fontname="Times New Roman,", fontsize=13, pad="0.15", nodesep=0.35, ranksep=0.45, bgcolor="white",
+         newrank=true, splines=spline];
+  node  [fontname="Times New Roman,", fontsize=12, shape=box, style="rounded,filled", fillcolor="#DEE8F8",
+         color="#3460B0", penwidth=1.2, margin="0.12,0.06", fontcolor="#1C202A"];
+  edge  [fontname="Times New Roman,", fontsize=10.5, color="#485060", arrowsize=0.7, penwidth=1.1, fontcolor="#30343C"];
+
+  graph [ranksep=0.45];
+  mic [shape=box, style="filled", fillcolor="#FFFFFF", color="#78808E", label=<<B>Microphone</B><BR/><FONT POINT-SIZE="10.5">external entity</FONT>>];
+  ai [shape=box, style="filled", fillcolor="#FCEED6", color="#A86C14", label=<<B>AI proxy</B><BR/><FONT POINT-SIZE="10.5">/v1/audio/transcribe</FONT>>];
+  s1 [fillcolor="#DBF0F0", color="#1E767A", label=<<FONT POINT-SIZE="10.5">2.1</FONT><BR/><B>Read PCM frames<BR/>16 kHz mono, 20 ms frames</B>>];
+  s2 [fillcolor="#DBF0F0", color="#1E767A", label=<<FONT POINT-SIZE="10.5">2.2</FONT><BR/><B>Classify frame<BR/>speech if ≥ 2× noise floor</B>>];
+  s3 [fillcolor="#DBF0F0", color="#1E767A", label=<<FONT POINT-SIZE="10.5">2.3</FONT><BR/><B>Cut chunk at pause<BR/>after 16 s, at most 28 s, 2 s overlap</B>>];
+  s4 [fillcolor="#DBF0F0", color="#1E767A", label=<<FONT POINT-SIZE="10.5">2.4</FONT><BR/><B>Gate and retain<BR/>skip &lt; 0.4 s of speech, save WAV</B>>];
+  s5 [fillcolor="#DBF0F0", color="#1E767A", label=<<FONT POINT-SIZE="10.5">2.5</FONT><BR/><B>Transcribe with retry<BR/>back-off 0.75 s to 30 s, wait for network</B>>];
+  s6 [fillcolor="#DBF0F0", color="#1E767A", label=<<FONT POINT-SIZE="10.5">2.6</FONT><BR/><B>Trim overlap, store<BR/>drop repeated words at the seam</B>>];
+  d5 [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#78808E" BGCOLOR="#EEF0F4"><TR><TD SIDES="TBL"><B>D5</B></TD><TD SIDES="TB">recovery WAVs (private files)</TD></TR></TABLE>>];
+  d2 [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#78808E" BGCOLOR="#EEF0F4"><TR><TD SIDES="TBL"><B>D2</B></TD><TD SIDES="TB">transcript_segments</TD></TR></TABLE>>];
+  p5 [style="dashed,rounded", fillcolor=white, color="#78808E", label=<<FONT POINT-SIZE="10.5">5.0</FONT><BR/>Compose note delta<BR/><FONT POINT-SIZE="10.5">(outside 2.0)</FONT>>];
+  quiet [shape=plaintext, style="", label="silent chunk:\nnot sent", fontsize=10.5, fontcolor="#505868"];
+  mic -> s1 [label="PCM"];
+  s1 -> s2 [label="frame"];
+  s2 -> s3 [label="speech /\nquiet run"];
+  s3 -> s4 [label="chunk + voicedMs"];
+  s4 -> quiet [style=dotted, arrowhead=none];
+  s4 -> d5 [label="WAV"];
+  d5 -> s5 [label="queued chunk"];
+  s5 -> ai [label="WAV"];
+  ai -> s5 [label="segments"];
+  s5 -> s6 [label="transcript"];
+  s6 -> d2 [label="new segments"];
+  s6 -> p5 [label="evidence"];
+  p5 -> d5 [style=dashed, label="delete WAV after\nthe note commits", constraint=false];
+  {rank=same; s5; ai}
+
+}

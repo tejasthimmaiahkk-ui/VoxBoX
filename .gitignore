@@ -25,10 +25,14 @@ secrets.properties
 Thumbs.db
 desktop.ini
 
-# Local artifact inspection output (final PPTX remains tracked)
-outputs/*.inspect.ndjson
-outputs/review1-render/
-outputs/redesign-device/
+# Report working copies, renders and backups (the final report in report/ stays tracked)
+/report/archive/
+
+# Old prototype kept locally for reference only (273 MB, not part of the project)
+/archive/
+
+# Office lock files
+~$*
 tools/report-generator/node_modules/
 tools/report-generator/package-lock.json
 tools/report-generator/package.json
@@ -36,3 +40,6 @@ tools/report-generator/package.json
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Personal note databases pulled from a phone for recovery (private data)
+evidence/db-backup-*/

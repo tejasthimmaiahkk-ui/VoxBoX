@@ -1,0 +1,27 @@
+digraph G {
+
+  graph [fontname="Times New Roman,", fontsize=13, pad="0.15", nodesep=0.35, ranksep=0.45, bgcolor="white",
+         newrank=true, splines=spline];
+  node  [fontname="Times New Roman,", fontsize=12, shape=box, style="rounded,filled", fillcolor="#DEE8F8",
+         color="#3460B0", penwidth=1.2, margin="0.12,0.06", fontcolor="#1C202A"];
+  edge  [fontname="Times New Roman,", fontsize=10.5, color="#485060", arrowsize=0.7, penwidth=1.1, fontcolor="#30343C"];
+
+  graph [ranksep=0.3, nodesep=0.25];
+  subgraph cluster_a { label=<<B>Without overlap: the seam eats a word</B>>; style="rounded,dashed"; color="#A83434";
+    a1 [fillcolor="#FAE2E2", color="#A83434", label=<<B>"…the derivative of a prod"</B><BR/><FONT POINT-SIZE="10.5">chunk 1, 0 to 20 s</FONT>>];
+    a2 [fillcolor="#FAE2E2", color="#A83434", label=<<B>"uct is given by…"</B><BR/><FONT POINT-SIZE="10.5">chunk 2, 20 to 40 s</FONT>>];
+    {rank=same; a1; a2}
+  }
+  subgraph cluster_b { label=<<B>With a 2 s overlap and word-level trimming</B>>; style="rounded,dashed"; color="#2E7A40";
+    b1 [fillcolor="#DFF0E2", color="#2E7A40", label=<<B>"…the derivative of a product is"</B><BR/><FONT POINT-SIZE="10.5">chunk 1, 0 to 20 s</FONT>>];
+    b2 [fillcolor="#DFF0E2", color="#2E7A40", label=<<B>"of a product is given by…"</B><BR/><FONT POINT-SIZE="10.5">chunk 2, 18 to 40 s</FONT>>];
+    {rank=same; b1; b2}
+    b3 [fillcolor="#DEE8F8", color="#3460B0", label=<<B>"…the derivative of a product is given by…"</B><BR/><FONT POINT-SIZE="10.5">joined: no word lost, none doubled</FONT>>];
+    b1 -> b3; b2 -> b3 [label="trimRepeatedPrefix"];
+  }
+  a1 -> b1 [style=invis];
+  why [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#78808E" BGCOLOR="#FAFBFD" CELLSPACING="0" CELLPADDING="7"><TR><TD ALIGN="LEFT"><B>Why word-level and not character-level</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="11">The two transcriptions of the overlapping audio rarely match exactly:<BR ALIGN="LEFT"/>punctuation, casing and filler words differ. trimRepeatedPrefix compares<BR ALIGN="LEFT"/>lower-cased words and needs a run of at least three to call it an overlap,<BR ALIGN="LEFT"/>so 'so, so, so' or a restated phrase is not removed by mistake.<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  spk [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#78808E" BGCOLOR="#FAFBFD" CELLSPACING="0" CELLPADDING="7"><TR><TD ALIGN="LEFT"><B>Per-chunk dominant speaker</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="11">A chunk gets one speaker label only when one voice holds at least 58% of<BR ALIGN="LEFT"/>the voiced time and leads the next by 15 points; otherwise it is AMBIGUOUS.<BR ALIGN="LEFT"/>    A 71%  B 22%  C 7%    →  A<BR ALIGN="LEFT"/>    A 49%  B 45%            →  AMBIGUOUS<BR ALIGN="LEFT"/>No voiceprint is stored and no name is attached.<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  b3 -> why [style=invis]; why -> spk [style=invis];
+
+}

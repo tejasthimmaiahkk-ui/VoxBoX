@@ -1,0 +1,38 @@
+digraph G {
+
+  graph [fontname="Times New Roman,", fontsize=13, pad="0.15", nodesep=0.35, ranksep=0.45, bgcolor="white",
+         newrank=true, splines=spline];
+  node  [fontname="Times New Roman,", fontsize=12, shape=box, style="rounded,filled", fillcolor="#DEE8F8",
+         color="#3460B0", penwidth=1.2, margin="0.12,0.06", fontcolor="#1C202A"];
+  edge  [fontname="Times New Roman,", fontsize=10.5, color="#485060", arrowsize=0.7, penwidth=1.1, fontcolor="#30343C"];
+
+  graph [ranksep=0.28, nodesep=0.35];
+  start [shape=circle, style=filled, fillcolor="#1C202A", width=0.22, fixedsize=true, label=""];
+  grab [fillcolor="#EEF0F4", color="#78808E", label=<<B>Take a frame (every 2 s)</B>>];
+  down [fillcolor="#DEE8F8", color="#3460B0", label=<<B>Area-average to a 64 × 64 luminance grid</B>>];
+  comp [fillcolor="#DEE8F8", color="#3460B0", label=<<B>Subtract the global exposure shift;<BR/>allow a 3 × 3 shake per cell</B>>];
+  score [fillcolor="#DEE8F8", color="#3460B0", label=<<B>Score = larger of whole-grid change<BR/>and 0.6 × busiest 8 × 8 tile</B>>];
+  d1 [shape=diamond, fillcolor="#FCEED6", color="#A86C14", margin="0.02,0.02", label=<<B>score ≥<BR/>threshold?</B>>];
+  discard [fillcolor="#EEF0F4", color="#78808E", label=<<B>Discard</B><BR/><FONT POINT-SIZE="10.5">no call is spent</FONT>>];
+  hold [fillcolor="#E9E4F8", color="#624EB0", label=<<B>Hold frame as 'awaiting settle'</B>>];
+  d2 [shape=diamond, fillcolor="#FCEED6", color="#A86C14", margin="0.02,0.02", label=<<B>next frame<BR/>still moving?</B><BR/><FONT POINT-SIZE="10.5">settling ≥ 0.45 × score</FONT>>];
+  d3 [shape=diamond, fillcolor="#FCEED6", color="#A86C14", margin="0.02,0.02", label=<<B>moving for<BR/>5 samples?</B>>];
+  replace [fillcolor="#E9E4F8", color="#624EB0", label=<<B>Replace the held frame</B><BR/><FONT POINT-SIZE="10.5">a person is crossing the board</FONT>>];
+  d4 [shape=diamond, fillcolor="#FCEED6", color="#A86C14", margin="0.02,0.02", label=<<B>sharp<BR/>enough?</B><BR/><FONT POINT-SIZE="10.5">≥ 0.55 × last sharpness</FONT>>];
+  wait [fillcolor="#E9E4F8", color="#624EB0", label=<<B>Wait for a sharper frame</B><BR/><FONT POINT-SIZE="10.5">at most 4 samples</FONT>>];
+  fp [fillcolor="#DFF0E2", color="#2E7A40", label=<<B>Compute perceptual fingerprint</B>>];
+  d5 [shape=diamond, fillcolor="#FCEED6", color="#A86C14", margin="0.02,0.02", label=<<B>seen this<BR/>board before?</B>>];
+  dup [fillcolor="#EEF0F4", color="#78808E", label=<<B>Drop as duplicate</B>>];
+  up [fillcolor="#FAE2E2", color="#A83434", label=<<B>Black out faces, then upload<BR/>for extraction</B>>];
+  end [shape=doublecircle, style=filled, fillcolor="#1C202A", width=0.18, fixedsize=true, label=""];
+  start -> grab -> down -> comp -> score -> d1;
+  d1 -> discard [label="no"]; d1 -> hold [label="yes"];
+  hold -> d2;
+  d2 -> d3 [label="yes"]; d3 -> replace [label="no"]; d3 -> fp [label="yes: moving content,\ntake the latest"];
+  d2 -> d4 [label="no"];
+  d4 -> wait [label="no"]; d4 -> fp [label="yes"];
+  fp -> d5; d5 -> dup [label="yes"]; d5 -> up [label="no"];
+  up -> end; discard -> end [style=invis]; dup -> end;
+  {rank=same; d1; discard} {rank=same; d3; d4} {rank=same; replace; wait} {rank=same; d5; dup}
+
+}

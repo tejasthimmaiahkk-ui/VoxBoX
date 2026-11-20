@@ -1,0 +1,25 @@
+digraph G {
+
+  graph [fontname="Times New Roman,", fontsize=13, pad="0.15", nodesep=0.35, ranksep=0.45, bgcolor="white",
+         newrank=true, splines=spline];
+  node  [fontname="Times New Roman,", fontsize=12, shape=box, style="rounded,filled", fillcolor="#DEE8F8",
+         color="#3460B0", penwidth=1.2, margin="0.12,0.06", fontcolor="#1C202A"];
+  edge  [fontname="Times New Roman,", fontsize=10.5, color="#485060", arrowsize=0.7, penwidth=1.1, fontcolor="#30343C"];
+
+  graph [ranksep=0.3, nodesep=0.35];
+  d [fillcolor="#E9E4F8", color="#624EB0", label=<<B>Delta returned</B><BR/><FONT POINT-SIZE="10.5">the Markdown the model wants to append</FONT>>];
+  c [label=<<B>Extract content words</B><BR/><FONT POINT-SIZE="10.5">drop stop words, lower-case, stem lightly</FONT>>];
+  e [label=<<B>Extract evidence words</B><BR/><FONT POINT-SIZE="10.5">same treatment, transcript + board text</FONT>>];
+  r [fillcolor="#FCEED6", color="#A86C14", label=<<B>Overlap ratio</B><BR/><FONT POINT-SIZE="10.5">|delta ∩ evidence| / |delta|</FONT>>];
+  q [shape=diamond, fillcolor="#FCEED6", color="#A86C14", label=<<B>ratio ≥ 0.25 and<BR/>delta ≥ 120 chars?</B>>];
+  ok [fillcolor="#DFF0E2", color="#2E7A40", label=<<B>Accept and append</B><BR/><FONT POINT-SIZE="10.5">the delta becomes part of the note</FONT>>];
+  no [fillcolor="#FAE2E2", color="#A83434", label=<<B>Discard the delta</B><BR/><FONT POINT-SIZE="10.5">evidence is kept; the next chunk retries</FONT>>];
+  d -> c; e -> r; c -> r; r -> q;
+  {rank=same; c; e}
+  q -> ok [label="pass"]; q -> no [label="fail"];
+  {rank=same; ok; no}
+  why [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#78808E" BGCOLOR="#FAFBFD" CELLSPACING="0" CELLPADDING="7"><TR><TD ALIGN="LEFT"><B>Why 0.25 and not higher</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="11">A faithful note adds words the lecturer never said: connectives, headings,<BR ALIGN="LEFT"/>'therefore'. Across the four field trials honest deltas scored 0.34 to 0.71<BR ALIGN="LEFT"/>and the two invented sections 0.08 and 0.11. The 120-character minimum stops<BR ALIGN="LEFT"/>a one-line delta passing on coincidence.<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  inc [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#A83434" BGCOLOR="#FAE2E2" CELLSPACING="0" CELLPADDING="7"><TR><TD ALIGN="LEFT"><B>The incident that produced this guard</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="11">In the third classroom trial the note gained a section headed 'Applications<BR ALIGN="LEFT"/>in Industry' with four confident paragraphs. The lecturer never said it; the<BR ALIGN="LEFT"/>transcript for that window was a two-minute silence while a diagram was drawn.<BR ALIGN="LEFT"/>The prompt already forbade adding material. An instruction changes the<BR ALIGN="LEFT"/>probability of an output; only a check on the output changes what reaches<BR ALIGN="LEFT"/>the student.<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  ok -> why [style=invis]; why -> inc [style=invis];
+
+}

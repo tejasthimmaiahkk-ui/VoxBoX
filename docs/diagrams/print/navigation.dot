@@ -1,0 +1,31 @@
+digraph G {
+
+  graph [fontname="Times New Roman,", fontsize=13, pad="0.15", nodesep=0.35, ranksep=0.45, bgcolor="white",
+         newrank=true, splines=spline];
+  node  [fontname="Times New Roman,", fontsize=12, shape=box, style="rounded,filled", fillcolor="#DEE8F8",
+         color="#3460B0", penwidth=1.2, margin="0.12,0.06", fontcolor="#1C202A"];
+  edge  [fontname="Times New Roman,", fontsize=10.5, color="#485060", arrowsize=0.7, penwidth=1.1, fontcolor="#30343C"];
+
+  graph [ranksep=0.4, nodesep=0.3];
+  onb [fillcolor="#EEF0F4", color="#78808E", label=<<B>Onboarding</B><BR/><FONT POINT-SIZE="10.5">first launch only</FONT>>];
+  home [fillcolor="#E9E4F8", color="#624EB0", label=<<B>Home</B><BR/><FONT POINT-SIZE="10.5">resume, recent notes</FONT>>];
+  setup [fillcolor="#DBF0F0", color="#1E767A", label=<<B>Capture setup</B><BR/><FONT POINT-SIZE="10.5">mode, syllabus, policy</FONT>>];
+  live [fillcolor="#DBF0F0", color="#1E767A", label=<<B>Live session</B><BR/><FONT POINT-SIZE="10.5">timer, preview, tuning</FONT>>];
+  lib [fillcolor="#DEE8F8", color="#3460B0", label=<<B>Library</B><BR/><FONT POINT-SIZE="10.5">folders, tags, search</FONT>>];
+  reader [fillcolor="#DEE8F8", color="#3460B0", label=<<B>Note reader</B><BR/><FONT POINT-SIZE="10.5">Markdown, flags, assets</FONT>>];
+  editor [fillcolor="#DEE8F8", color="#3460B0", label=<<B>Note editor</B><BR/><FONT POINT-SIZE="10.5">formatting, tags</FONT>>];
+  set [fillcolor="#FCEED6", color="#A86C14", label=<<B>Settings</B><BR/><FONT POINT-SIZE="10.5">grouped sub-pages</FONT>>];
+  fold [fillcolor="#DEE8F8", color="#3460B0", label=<<B>Folder browser</B><BR/><FONT POINT-SIZE="10.5">nested, breadcrumb</FONT>>];
+  lightbox [fillcolor="#DEE8F8", color="#3460B0", label=<<B>Asset lightbox</B><BR/><FONT POINT-SIZE="10.5">pinch and slider zoom</FONT>>];
+  summ [fillcolor="#DBF0F0", color="#1E767A", label=<<B>Session summary</B><BR/><FONT POINT-SIZE="10.5">kept, skipped, cost</FONT>>];
+  share [fillcolor="#EEF0F4", color="#78808E", label=<<B>Share sheet</B><BR/><FONT POINT-SIZE="10.5">system, ZIP + Markdown</FONT>>];
+  subs [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#A86C14" BGCOLOR="#FCEED6" CELLSPACING="3" CELLPADDING="3"><TR><TD><B>Settings sub-pages</B></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white" COLOR="#A86C14">Unrecovered audio</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white" COLOR="#A86C14">Connection &amp; models</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white" COLOR="#A86C14">Appearance</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white" COLOR="#A86C14">Export defaults</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white" COLOR="#A86C14">Privacy &amp; storage</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white" COLOR="#A86C14">About &amp; evidence</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white" COLOR="#A86C14">Debug log (temporary)</TD></TR></TABLE>>];
+  onb -> home [label="accepted"];
+  home -> setup; home -> lib; home -> set;
+  setup -> live [label="start"]; live -> summ;
+  live -> reader [style=dashed, label="finish:\nback stack cleared"];
+  lib -> fold; lib -> reader [label="open"];
+  reader -> editor [label="edit"]; reader -> lightbox; reader -> share [label="export"];
+  set -> subs;
+
+}

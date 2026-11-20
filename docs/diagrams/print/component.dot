@@ -1,0 +1,30 @@
+digraph G {
+
+  graph [fontname="Times New Roman,", fontsize=13, pad="0.15", nodesep=0.35, ranksep=0.45, bgcolor="white",
+         newrank=true, splines=spline];
+  node  [fontname="Times New Roman,", fontsize=12, shape=box, style="rounded,filled", fillcolor="#DEE8F8",
+         color="#3460B0", penwidth=1.2, margin="0.12,0.06", fontcolor="#1C202A"];
+  edge  [fontname="Times New Roman,", fontsize=10.5, color="#485060", arrowsize=0.7, penwidth=1.1, fontcolor="#30343C"];
+
+  graph [ranksep=0.55, nodesep=0.45];
+  ui [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#624EB0" BGCOLOR="#E9E4F8" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD><FONT POINT-SIZE="10.5">«component»</FONT><BR/><B>ui</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="10.5">navigation graph<BR/>theme and primitives<BR/>Markdown renderer</FONT></TD></TR><TR><TD><FONT POINT-SIZE="10.5"><I>16 screens</I></FONT></TD></TR></TABLE>>];
+  cap [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#1E767A" BGCOLOR="#DBF0F0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD><FONT POINT-SIZE="10.5">«component»</FONT><BR/><B>capture</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="10.5">PcmAudioChunkRecorder<BR/>FrameChangeDetector<BR/>SpeechPaceTracker</FONT></TD></TR><TR><TD><FONT POINT-SIZE="10.5"><I>audio + camera</I></FONT></TD></TR></TABLE>>];
+  notes [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#3460B0" BGCOLOR="#DEE8F8" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD><FONT POINT-SIZE="10.5">«component»</FONT><BR/><B>notes</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="10.5">VoxBoxDatabase<BR/>NoteRepository<BR/>migrations</FONT></TD></TR><TR><TD><FONT POINT-SIZE="10.5"><I>Room + repository</I></FONT></TD></TR></TABLE>>];
+  ai [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#2E7A40" BGCOLOR="#DFF0E2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD><FONT POINT-SIZE="10.5">«component»</FONT><BR/><B>ai</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="10.5">AiClient<BR/>delta assembler<BR/>retry and back-off</FONT></TD></TR><TR><TD><FONT POINT-SIZE="10.5"><I>client</I></FONT></TD></TR></TABLE>>];
+  dbg [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#A83434" BGCOLOR="#FAE2E2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD><FONT POINT-SIZE="10.5">«component»</FONT><BR/><B>debug</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="10.5">ring buffer, 500 lines<BR/>export to share sheet</FONT></TD></TR><TR><TD><FONT POINT-SIZE="10.5"><I>temporary</I></FONT></TD></TR></TABLE>>];
+  proxy [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#A86C14" BGCOLOR="#FCEED6" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD><FONT POINT-SIZE="10.5">«component»</FONT><BR/><B>proxy</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="10.5">auth and rate limit<BR/>schema enforcement<BR/>grounding guard<BR/>budget accounting</FONT></TD></TR><TR><TD><FONT POINT-SIZE="10.5"><I>Node 22</I></FONT></TD></TR></TABLE>>];
+  prov [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#78808E" BGCOLOR="#EEF0F4" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD><FONT POINT-SIZE="10.5">«component»</FONT><BR/><B>provider</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="10.5">transcription<BR/>vision<BR/>composition</FONT></TD></TR><TR><TD><FONT POINT-SIZE="10.5"><I>third party</I></FONT></TD></TR></TABLE>>];
+  edge [style=dashed, arrowhead=vee];
+  ui -> notes [label="«use»
+NoteRepository"];
+  ui -> ai [label="«use»
+AiClient"];
+  cap -> ai [label="«use»
+AiClient"];
+  ai -> notes [label="persists"];
+  ai -> proxy [label="POST /v1/notes/*
+HTTPS + bearer"];
+  proxy -> prov [label="server key"];
+  ui -> dbg [style=invis];
+
+}

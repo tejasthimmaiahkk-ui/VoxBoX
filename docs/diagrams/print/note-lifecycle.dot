@@ -1,0 +1,23 @@
+digraph G {
+
+  graph [fontname="Times New Roman,", fontsize=13, pad="0.15", nodesep=0.35, ranksep=0.45, bgcolor="white",
+         newrank=true, splines=spline];
+  node  [fontname="Times New Roman,", fontsize=12, shape=box, style="rounded,filled", fillcolor="#DEE8F8",
+         color="#3460B0", penwidth=1.2, margin="0.12,0.06", fontcolor="#1C202A"];
+  edge  [fontname="Times New Roman,", fontsize=10.5, color="#485060", arrowsize=0.7, penwidth=1.1, fontcolor="#30343C"];
+
+  graph [ranksep=0.35];
+  s0 [fillcolor="#EEF0F4", color="#78808E", label=<<B>Empty</B><BR/><FONT POINT-SIZE="10.5">note row and one living block exist</FONT>>];
+  s1 [fillcolor="#DFF0E2", color="#2E7A40", label=<<B>Living</B><BR/><FONT POINT-SIZE="10.5">block is extended on every accepted delta</FONT>>];
+  s2 [fillcolor="#DEE8F8", color="#3460B0", label=<<B>Verified</B><BR/><FONT POINT-SIZE="10.5">findings attached as review flags</FONT>>];
+  s3 [fillcolor="#E9E4F8", color="#624EB0", label=<<B>Curated</B><BR/><FONT POINT-SIZE="10.5">student resolves flags, edits, tags, files</FONT>>];
+  s4 [fillcolor="#DBF0F0", color="#1E767A", label=<<B>Exported</B><BR/><FONT POINT-SIZE="10.5">Markdown + assets leave as a ZIP</FONT>>];
+  inv [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#78808E" BGCOLOR="#FAFBFD" CELLSPACING="0" CELLPADDING="7"><TR><TD ALIGN="LEFT"><B>Invariants held at every stage</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="11">1. Transcript segments and visual evidence are written before any AI call<BR ALIGN="LEFT"/>    and are never updated afterwards.<BR ALIGN="LEFT"/>2. The AI may only append to the one block named by the capture session.<BR ALIGN="LEFT"/>3. Every append carries the SHA-256 of the content it was built against;<BR ALIGN="LEFT"/>    a mismatch discards the delta rather than merging it.<BR ALIGN="LEFT"/>4. A review flag shows both readings, and neither action rewrites the evidence.<BR ALIGN="LEFT"/>5. Deleting a note removes its blocks, sessions, segments, evidence and<BR ALIGN="LEFT"/>    assets in one transaction, so nothing is orphaned.<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  s0 -> s1 [label="press record"];
+  s1 -> s1 [label="accepted delta\n(0 .. n times)"];
+  s1 -> s2 [label="press stop"];
+  s2 -> s3 [label="student action"];
+  s3 -> s4 [label="share sheet"];
+  s4 -> inv [style=invis];
+
+}

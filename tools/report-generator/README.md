@@ -1,6 +1,6 @@
 # Report generator
 
-Rebuilds `outputs/VoxBox_Project_Report.docx`.
+Rebuilds the long-form report (historical; the final report is in `report/`).
 
 The narrative lives in `content.js`, `content2.js` and `content3.js`; `build.js` is layout only.
 The source-code appendices are read from the repository at build time, so re-running this after a

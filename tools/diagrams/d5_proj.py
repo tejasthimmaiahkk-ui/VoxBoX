@@ -2,7 +2,7 @@
 
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
-from dsl import Canvas, P
+from dsl import Canvas, P, SS
 
 OUT = "D:/CollegeProject/docs/diagrams"
 
@@ -14,7 +14,7 @@ def title(c, n, t, sub):
 
 # ------------------------------------------------------------- navigation map
 def navigation():
-    c = Canvas(1420, 900)
+    c = Canvas(1420, 990)
     title(c, "7.1", "Screen map and navigation graph",
           "Sixteen destinations. Solid arrows are forward navigation; the dashed arrow is the "
           "one place the back stack is cleared, so a finished session cannot be re-entered.")
@@ -39,11 +39,12 @@ def navigation():
 
     subs = ["Capture defaults", "Connection", "Storage", "Appearance",
             "Privacy and data", "Diagnostics (temporary)"]
+    # Connectors first, so the boxes sit on top of them instead of being crossed out.
+    for i, s in enumerate(subs):
+        c.line([(590, 754), (700 + (i % 2) * 240, 630 + (i // 2) * 90)], color=L, width=1.0)
     for i, s in enumerate(subs):
         fill, stroke = ((P.red, P.red_s) if "Diagnostics" in s else (P.amber, P.amber_s))
         scr(700 + (i % 2) * 240, 600 + (i // 2) * 90, s, "", fill, stroke, w=220, h=60)
-        c.line([(590, 754), (700 + (i % 2) * 240, 630 + (i // 2) * 90)],
-               color=(206, 212, 222), width=1.0)
 
     scr(700, 120, "Syllabus picker", "document import", P.teal, P.teal_s, w=220)
     scr(700, 240, "Session summary", "kept, skipped, cost", P.teal, P.teal_s, w=220)
@@ -64,8 +65,8 @@ def navigation():
     c.arrow([(590, 300), (640, 300), (640, 520), (590, 520)], color=L, width=1.3,
             dash=(6, 4), label="finish: back stack cleared", label_size=8.4)
 
-    c.band(80, 800, 1260, 80, "Two navigation rules that came out of field use")
-    c.text(98, 828,
+    c.band(80, 880, 1260, 84, "Two navigation rules that came out of field use")
+    c.text(98, 908,
            "1.  Pressing back during a live session does not leave the session. It collapses the "
            "preview instead, because the first field trial lost 11 minutes of a lecture to an "
            "accidental back gesture.\n"
@@ -161,141 +162,145 @@ def timeline():
 
 
 # -------------------------------------------------------------------- testing
+# Redrawn for print: a narrow canvas so that, scaled to the page width, body text prints at
+# about 7 pt and labels at 9-10 pt; black text and strokes so it survives greyscale printing.
+INK2 = (20, 20, 20)
+EDGE = (40, 40, 40)
+
+
+def _finish(c, height):
+    """Trim the canvas to the content actually drawn."""
+    c.h = height
+    c.img = c.img.crop((0, 0, c.img.width, int(height * SS)))
+
+
 def testing():
-    c = Canvas(1420, 860)
-    title(c, "8.1", "Test strategy",
-          "180 automated tests. The shape is deliberate: the algorithms carry the risk, so they "
-          "carry the tests, and the UI is verified on a real device rather than mocked.")
-
+    W = 1000
+    c = Canvas(W, 1400)
+    c.text(40, 28, "Test strategy", size=26, bold=True)
+    y = 68 + c.text(40, 68, "180 automated tests. The algorithms carry the risk, so they carry the "
+                    "tests; the UI is verified on a real device rather than mocked.",
+                    size=16, color=INK2, max_w=W - 80) + 30
     layers = [
-        (3, "Device / instrumentation", "3 tests", "navigation graph reachable, "
-         "permissions honoured, release build reaches the proxy", P.red, P.red_s),
-        (43, "Backend  (node:test)", "43 tests", "auth, rate limit, budget, schema "
-         "rejection, grounding ratio, error mapping", P.amber, P.amber_s),
-        (134, "Android unit  (JUnit4 + Compose)", "134 tests", "the six algorithms, Room "
-         "migrations, Markdown parser, flag parser, repositories", P.green, P.green_s),
+        ("Device / instrumentation", "3 tests", (235, 235, 235), 400),
+        ("Backend (node:test)", "43 tests", (210, 210, 210), 660),
+        ("Android unit (JUnit4 + Compose)", "134 tests", (245, 245, 245), 920),
     ]
-    cx, top = 420, 130
-    widths = [260, 520, 800]
-    y = top
-    for (n, name, count, detail, fill, stroke), w in zip(layers, widths):
-        h = 110
-        c.poly([(cx - w / 2, y + h), (cx + w / 2, y + h),
-                (cx + w / 2 - 70, y), (cx - w / 2 + 70, y)],
-               fill=fill, stroke=stroke, width=1.4)
-        c.text(cx, y + 34, name, size=11, bold=True, anchor="cm")
-        c.text(cx, y + 54, count, size=10, mono=True, color=stroke, anchor="cm")
-        c.text(cx + w / 2 + 30, y + 44, detail, size=9.2, color=(76, 84, 98), max_w=460)
-        y += h + 12
+    cx, h, gap = W / 2, 96, 8
+    for name, count, fill, w in layers:
+        top_w = w - 240
+        c.poly([(cx - w / 2, y + h), (cx + w / 2, y + h), (cx + top_w / 2, y), (cx - top_w / 2, y)],
+               fill=fill, stroke=EDGE, width=2.0)
+        c.text(cx, y + 24, name, size=19, bold=True, anchor="ct")
+        c.text(cx, y + 54, count, size=18, mono=True, anchor="ct")
+        y += h + gap
+    y += 18
+    for d in ["Device: navigation graph reachable, permissions honoured, release build reaches the proxy.",
+              "Backend: auth, rate limit, budget, schema rejection, grounding ratio, error mapping.",
+              "Unit: the six algorithms, Room migrations, Markdown parser, flag parser, repositories."]:
+        y += c.text(60, y, d, size=15, color=INK2, max_w=W - 120) + 6
+    y += 24
+    colw = (W - 100) / 2
 
-    y = 500
-    c.rect(80, y, 620, 330, fill=P.white, stroke=(206, 212, 222), radius=6)
-    c.text(96, y + 12, "What the tests did not catch", size=11, bold=True, color=P.red_s)
+    def panel(x, title, items):
+        yy = y + 18
+        yy += c.text(x + 18, yy, title, size=18, bold=True, max_w=colw - 36) + 14
+        for t, d in items:
+            yy += c.text(x + 18, yy, t, size=15, bold=True, max_w=colw - 36) + 2
+            yy += c.text(x + 18, yy, d, size=14, color=INK2, max_w=colw - 36) + 16
+        return yy
+
     misses = [
-        ("Settle gate never opened", "Tests fed synthetic frames with no hand tremor. "
-         "The gate was two orders of magnitude tighter than reality."),
-        ("Rename and delete did nothing", "The dialogs compiled and 109 tests passed; the "
-         "render block sat outside the composable, so the state changed and nothing drew."),
+        ("Settle gate never opened", "Tests fed synthetic frames with no hand tremor; the gate "
+         "was two orders of magnitude tighter than reality."),
+        ("Rename and delete did nothing", "The dialogs compiled and 109 tests passed, but the "
+         "render block sat outside the composable, so nothing drew."),
         ("Six settings pages crashed", "A negative Modifier.padding compiles and throws at "
-         "runtime. No unit test instantiates those screens."),
-        ("Empty delta rejected on both sides", "The prompt asked for an empty delta when there "
-         "was nothing to add; client and server both treated it as a failure."),
+         "runtime; no unit test instantiates those screens."),
+        ("Empty delta rejected on both sides", "Client and server both treated a valid "
+         "\"nothing to add\" answer as a failure."),
     ]
-    yy = y + 40
-    for t, d in misses:
-        c.text(96, yy, "-  " + t, size=9.4, bold=True)
-        c.text(108, yy + 16, d, size=9.0, color=(76, 84, 98), max_w=580)
-        yy += 70
-
-    c.rect(720, y, 620, 330, fill=P.white, stroke=(206, 212, 222), radius=6)
-    c.text(736, y + 12, "What was added because of them", size=11, bold=True,
-           color=P.green_s)
     adds = [
-        ("Field-derived fixtures", "FrameChangeDetectorTest now replays luminance scores "
-         "taken from the real 218-line log, tremor included."),
-        ("A device smoke suite", "Three instrumentation tests walk the navigation graph, so a "
-         "screen that cannot be reached fails the build."),
+        ("Field-derived fixtures", "FrameChangeDetectorTest replays luminance scores from the "
+         "real 218-line log, tremor included."),
+        ("A device smoke suite", "Three instrumentation tests walk the navigation graph, so an "
+         "unreachable screen fails the build."),
         ("Property-style seam tests", "TranscriptOverlapTest generates seams at every word "
-         "boundary of a fixed paragraph rather than testing one hand-picked seam."),
-        ("An honest status register", "docs/PROJECT_STATUS.md section 3 lists what compiles "
-         "and is tested but has never been seen working in the field. It is nine items long."),
+         "boundary instead of one hand-picked seam."),
+        ("An honest status register", "docs/PROJECT_STATUS.md lists what compiles and is tested "
+         "but has never been seen working in the field."),
     ]
-    yy = y + 40
-    for t, d in adds:
-        c.text(736, yy, "-  " + t, size=9.4, bold=True)
-        c.text(748, yy + 16, d, size=9.0, color=(76, 84, 98), max_w=580)
-        yy += 70
+    bottom = max(panel(40, "What the tests did not catch", misses),
+                 panel(60 + colw, "What was added because of them", adds)) + 4
+    c.rect(40, y, colw, bottom - y, stroke=EDGE, width=1.6, radius=6)
+    c.rect(60 + colw, y, colw, bottom - y, stroke=EDGE, width=1.6, radius=6)
+    _finish(c, bottom + 30)
     c.save(os.path.join(OUT, "fig-testing.png"))
 
 
 # ----------------------------------------------------------------------- cost
 def cost():
-    c = Canvas(1420, 820)
-    title(c, "9.1", "Where a lecture's cost actually goes",
-          "Measured on the deployed proxy across four trials. The finding that changed the "
-          "design: the bill is input, not output.")
+    W = 1000
+    c = Canvas(W, 1700)
+    c.text(40, 28, "Where a lecture's cost actually goes", size=26, bold=True)
+    y = 68 + c.text(40, 68, "Measured on the deployed proxy across four trials. The finding that "
+                    "changed the design: the bill is input, not output.", size=16, color=INK2,
+                    max_w=W - 80) + 30
 
-    c.rect(80, 120, 640, 340, fill=P.white, stroke=(206, 212, 222), radius=6)
-    c.text(96, 132, "Per 50-minute lecture, by call type", size=11, bold=True)
-    data = [("Transcription", 150, 62, P.teal_s, "150 chunks of 20 s"),
-            ("Board extraction", 40, 18, P.red_s, "40 accepted frames"),
-            ("Note composition", 150, 17, P.green_s, "one per chunk"),
-            ("Verification", 1, 3, P.amber_s, "once, at the end")]
-    bx, by, bw, bh = 250, 170, 400, 250
-    total = sum(d[2] for d in data)
-    yy = by
-    for name, n, share, col, sub in data:
-        w = share / 70 * bw
-        c.rect(bx, yy, w, 34, fill=col, stroke=col, radius=3)
-        c.text(bx - 12, yy + 9, name, size=9.4, bold=True, anchor="rt")
-        c.text(bx - 12, yy + 23, sub, size=8.2, color=P.muted, anchor="rt")
-        c.text(bx + w + 10, yy + 12, str(share) + "% of spend", size=9.2, mono=True,
-               color=col)
-        yy += 58
-    c.text(96, 424, "Output tokens are a small minority of every one of these. The dominant "
-                    "term is what we send.", size=9.2, color=(76, 84, 98))
+    top = y
+    y += 18
+    y += c.text(60, y, "Per 50-minute lecture, share of spend by call type", size=18, bold=True) + 18
+    data = [("Transcription", "150 chunks of 20 s", 62, (60, 60, 60)),
+            ("Board extraction", "40 accepted frames", 18, (110, 110, 110)),
+            ("Note composition", "one per chunk", 17, (150, 150, 150)),
+            ("Verification", "once, at the end", 3, (190, 190, 190))]
+    bx, bw = 330, 520
+    for name, sub, share, col in data:
+        w = max(share / 70 * bw, 6)
+        c.rect(bx, y, w, 40, fill=col, stroke=EDGE, width=1.4)
+        c.text(bx - 16, y + 2, name, size=16, bold=True, anchor="rt")
+        c.text(bx - 16, y + 22, sub, size=13, color=INK2, anchor="rt")
+        c.text(bx + w + 12, y + 10, "%d%%" % share, size=16, bold=True)
+        y += 58
+    y += c.text(60, y + 4, "Output tokens are a small minority of every one of these. The dominant "
+                "term is what is sent.", size=14, color=INK2, max_w=W - 120) + 22
+    c.rect(40, top, W - 80, y - top, stroke=EDGE, width=1.6, radius=6)
+    y += 24
 
-    c.rect(760, 120, 580, 340, fill=(250, 251, 254), stroke=(206, 212, 222), radius=6)
-    c.text(776, 132, "The measurement that redirected the work", size=11, bold=True)
-    c.text(776, 158,
-           "The first cost-reduction attempt targeted verbosity: the prompt was\n"
-           "shortened, the note policy defaulted to concise, and the model was\n"
-           "asked for fewer words. The bill moved by about four per cent.\n\n"
-           "Logging the request sizes showed why. A composition call at minute\n"
-           "forty was sending roughly 24,000 characters of context and receiving\n"
-           "about 600 back. Trimming the 600 could not matter.\n\n"
-           "Bounding the context - 4,000 characters of syllabus, 4,000 of note\n"
-           "outline, 6,000 of recent Markdown - held the request flat at about\n"
-           "14,000 characters regardless of lecture length, and cut the measured\n"
-           "cost of a 50-minute lecture by roughly two thirds.\n\n"
-           "The standing lesson, recorded in docs/PROJECT_STATUS.md: measure the\n"
-           "request before blaming the response.",
-           size=9.2, color=(76, 84, 98))
+    top = y
+    y += 18
+    y += c.text(60, y, "The measurement that redirected the work", size=18, bold=True) + 12
+    for para in ["The first attempt targeted verbosity: a shorter prompt, concise notes, fewer "
+                 "words requested. The bill moved by about four per cent.",
+                 "Logging request sizes showed why. A composition call at minute forty sent "
+                 "about 24,000 characters of context and received about 600 back.",
+                 "Bounding the context (4,000 characters of syllabus, 4,000 of outline, 6,000 of "
+                 "recent Markdown) held each request at about 14,000 characters and cut the cost "
+                 "of a 50-minute lecture by roughly two thirds."]:
+        y += c.text(60, y, para, size=14, color=INK2, max_w=W - 120) + 10
+    y += 10
+    c.rect(40, top, W - 80, y - top, stroke=EDGE, width=1.6, radius=6)
+    y += 24
 
-    c.rect(80, 500, 1260, 300, fill=P.white, stroke=(206, 212, 222), radius=6)
-    c.text(96, 512, "Cost controls in place, and what each one bounds", size=11, bold=True)
+    top = y
+    y += 18
+    y += c.text(60, y, "Cost controls in place, and what each one bounds", size=18, bold=True) + 14
     ctrls = [
-        ("On-device frame filter", "About 450 candidate frames an hour become about 40 uploads. "
-         "This is the single largest lever, and it costs nothing to run.",
-         "~90% of board calls avoided"),
-        ("Bounded delta context", "Request size is capped and does not grow with the note.",
-         "flat cost per call"),
-        ("Duplicate rejection", "A perceptual fingerprint drops a re-photographed board that "
-         "has not changed.", "avoids repeat extraction"),
-        ("Per-minute rate limit", "The proxy refuses bursts before any provider call is made.",
-         "bounds a runaway client"),
-        ("Daily budget", "A hard stop on the proxy, counted per day.",
-         "bounds a leaked token"),
-        ("Empty-delta acceptance", "When a chunk adds nothing, the model is allowed to say so "
-         "and the call ends cheaply instead of being retried as a failure.",
-         "avoids retry storms"),
+        ("On-device frame filter", "About 450 candidate frames an hour become about 40 uploads.", "~90% of board calls avoided"),
+        ("Bounded delta context", "Request size is capped and does not grow with the note.", "flat cost per call"),
+        ("Duplicate rejection", "A perceptual fingerprint drops an unchanged board.", "no repeat extraction"),
+        ("Per-minute rate limit", "Bursts are refused before any provider call.", "bounds a runaway client"),
+        ("Daily budget", "A hard stop on the proxy, counted per day.", "bounds a leaked token"),
+        ("Empty-delta acceptance", "A chunk that adds nothing ends cheaply, not as a retry.", "avoids retry storms"),
     ]
-    yy = 544
     for a, b, d in ctrls:
-        c.text(98, yy, a, size=9.4, bold=True)
-        c.text(330, yy, b, size=9.2, color=(76, 84, 98), max_w=700)
-        c.text(1324, yy, d, size=9.0, mono=True, color=P.green_s, anchor="rt")
-        yy += 42
+        h1 = c.text(60, y, a, size=15, bold=True, max_w=240)
+        h2 = c.text(315, y, b, size=14, color=INK2, max_w=390)
+        h3 = c.text(W - 60, y, d, size=14, bold=True, anchor="rt", max_w=210)
+        y += max(h1, h2, h3) + 12
+    y += 8
+    c.rect(40, top, W - 80, y - top, stroke=EDGE, width=1.6, radius=6)
+    _finish(c, y + 30)
     c.save(os.path.join(OUT, "fig-cost.png"))
 
 

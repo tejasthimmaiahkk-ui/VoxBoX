@@ -476,8 +476,8 @@ function sourceListing(title, files, base) {
 /** Every @Test in the suite, grouped by file, with its declared name. */
 function testRegister() {
   const roots = [
-    path.join(REPO, "VoxBox/app/src/test/java"),
-    path.join(REPO, "VoxBox/app/src/androidTest/java"),
+    path.join(REPO, "android/app/src/test/java"),
+    path.join(REPO, "android/app/src/androidTest/java"),
   ];
   const files = roots.flatMap((r) => (fs.existsSync(r) ? listFiles(r, ".kt") : []));
   const out = [];
@@ -516,7 +516,7 @@ function testRegister() {
 
 /** Every Kotlin source file in the application, with its size. */
 function fileInventory() {
-  const base = path.join(REPO, "VoxBox/app/src/main/java/me/thimmaiah/voxbox");
+  const base = path.join(REPO, "android/app/src/main/java/me/thimmaiah/voxbox");
   const files = listFiles(base, ".kt");
   const byPackage = new Map();
   let totalLines = 0;
@@ -555,19 +555,19 @@ function fileInventory() {
 const TESTS = testRegister();
 const INVENTORY = fileInventory();
 
-const androidMain = listFiles(path.join(REPO, "VoxBox/app/src/main/java"), ".kt");
+const androidMain = listFiles(path.join(REPO, "android/app/src/main/java"), ".kt");
 const androidTest = [
-  ...listFiles(path.join(REPO, "VoxBox/app/src/test/java"), ".kt"),
-  ...listFiles(path.join(REPO, "VoxBox/app/src/androidTest/java"), ".kt"),
+  ...listFiles(path.join(REPO, "android/app/src/test/java"), ".kt"),
+  ...listFiles(path.join(REPO, "android/app/src/androidTest/java"), ".kt"),
 ];
 const serverFiles = [
   path.join(REPO, "server/server.mjs"),
   path.join(REPO, "server/test/server.test.mjs"),
 ];
 const buildFiles = [
-  path.join(REPO, "VoxBox/app/build.gradle.kts"),
-  path.join(REPO, "VoxBox/gradle/libs.versions.toml"),
-  path.join(REPO, "VoxBox/app/src/main/AndroidManifest.xml"),
+  path.join(REPO, "android/app/build.gradle.kts"),
+  path.join(REPO, "android/gradle/libs.versions.toml"),
+  path.join(REPO, "android/app/src/main/AndroidManifest.xml"),
   path.join(REPO, "render.yaml"),
   path.join(REPO, "Dockerfile"),
 ].filter((f) => fs.existsSync(f));
@@ -631,7 +631,7 @@ const main = [
   para("The complete Kotlin source of the Android application, reproduced from the repository at " +
     "the time this report was generated. Files are listed alphabetically by path. Line numbers are " +
     "included so that the discussion in Chapters 7 and 13 can be followed against the code."),
-  ...sourceListing("V.1 Application Source Files", androidMain, path.join(REPO, "VoxBox/app/src/main/java/me/thimmaiah")),
+  ...sourceListing("V.1 Application Source Files", androidMain, path.join(REPO, "android/app/src/main/java/me/thimmaiah")),
 
   heading("Appendix W — Backend Service Source", 1),
   para("The proxy service and its contract test suite. The service is dependency-free Node.js: " +
@@ -642,7 +642,7 @@ const main = [
   heading("Appendix X — Test Suites", 1),
   para("Unit and instrumentation tests. Every algorithm described in Chapter 7 has a corresponding " +
     "suite here, and several tests encode a specific field failure so that it cannot recur."),
-  ...sourceListing("X.1 Android Test Source", androidTest, path.join(REPO, "VoxBox/app/src")),
+  ...sourceListing("X.1 Android Test Source", androidTest, path.join(REPO, "android/app/src")),
 
   heading("Appendix Y — Build and Deployment Configuration", 1),
   para("Build scripts, the dependency catalogue, the Android manifest and the deployment blueprint."),

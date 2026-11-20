@@ -1,0 +1,16 @@
+digraph G {
+
+  graph [fontname="Times New Roman,", fontsize=13, pad="0.15", nodesep=0.35, ranksep=0.45, bgcolor="white",
+         newrank=true, splines=spline];
+  node  [fontname="Times New Roman,", fontsize=12, shape=box, style="rounded,filled", fillcolor="#DEE8F8",
+         color="#3460B0", penwidth=1.2, margin="0.12,0.06", fontcolor="#1C202A"];
+  edge  [fontname="Times New Roman,", fontsize=10.5, color="#485060", arrowsize=0.7, penwidth=1.1, fontcolor="#30343C"];
+
+  graph [ranksep=0.45];
+  phone [shape=box3d, style=filled, fillcolor="#DEE8F8", color="#3460B0", margin=0.1, label=<<TABLE BORDER="0" CELLSPACING="5" CELLPADDING="5"><TR><TD COLSPAN="2"><FONT POINT-SIZE="10.5">«device»</FONT><BR/><B>Android phone</B></TD></TR><TR><TD BGCOLOR="white" COLOR="#3460B0" BORDER="1"><B>VoxBox.apk</B><BR/><FONT POINT-SIZE="10.5">minSdk 26, target 36, Kotlin 2.2</FONT></TD><TD BGCOLOR="white" COLOR="#3460B0" BORDER="1"><B>voxbox-notes.db</B><BR/><FONT POINT-SIZE="10.5">SQLite via Room</FONT></TD></TR><TR><TD BGCOLOR="white" COLOR="#3460B0" BORDER="1"><B>settings.preferences_pb</B><BR/><FONT POINT-SIZE="10.5">DataStore</FONT></TD><TD BGCOLOR="white" COLOR="#3460B0" BORDER="1"><B>files/assets/&lt;noteId&gt;/</B><BR/><FONT POINT-SIZE="10.5">board crops, retained WAV</FONT></TD></TR></TABLE>>];
+  render [shape=box3d, style=filled, fillcolor="#FCEED6", color="#A86C14", margin=0.1, label=<<TABLE BORDER="0" CELLSPACING="5" CELLPADDING="5"><TR><TD COLSPAN="2"><FONT POINT-SIZE="10.5">«container»</FONT><BR/><B>Render web service</B></TD></TR><TR><TD BGCOLOR="white" COLOR="#A86C14" BORDER="1"><B>server.mjs</B><BR/><FONT POINT-SIZE="10.5">Node 22, zero dependencies</FONT></TD><TD BGCOLOR="white" COLOR="#A86C14" BORDER="1"><B>Docker image</B><BR/><FONT POINT-SIZE="10.5">node:22-alpine, non-root</FONT></TD></TR><TR><TD BGCOLOR="white" COLOR="#A86C14" BORDER="1"><B>Environment</B><BR/><FONT POINT-SIZE="10.5">OPENROUTER_API_KEY, VOXBOX_CLIENT_TOKEN</FONT></TD><TD BGCOLOR="white" COLOR="#A86C14" BORDER="1"><B>In-memory counters</B><BR/><FONT POINT-SIZE="10.5">rate window, daily budget</FONT></TD></TR></TABLE>>];
+  or [shape=box3d, style=filled, fillcolor="#EEF0F4", color="#78808E", margin=0.1, label=<<TABLE BORDER="0" CELLSPACING="5" CELLPADDING="5"><TR><TD COLSPAN="2"><FONT POINT-SIZE="10.5">«external»</FONT><BR/><B>OpenRouter</B></TD></TR><TR><TD BGCOLOR="white" COLOR="#78808E" BORDER="1"><B>Transcription model</B><BR/><FONT POINT-SIZE="10.5">audio in, text out</FONT></TD><TD BGCOLOR="white" COLOR="#78808E" BORDER="1"><B>Vision model</B><BR/><FONT POINT-SIZE="10.5">image in, structure out</FONT></TD></TR><TR><TD BGCOLOR="white" COLOR="#78808E" BORDER="1"><B>Text model</B><BR/><FONT POINT-SIZE="10.5">context in, delta out</FONT></TD></TR></TABLE>>];
+  phone -> render [dir=both, label="  HTTPS / TLS 1.3\n  Bearer <client token>"];
+  render -> or [dir=both, label="  HTTPS\n  Bearer <provider key>"];
+
+}

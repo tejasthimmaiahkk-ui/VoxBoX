@@ -1,0 +1,24 @@
+digraph G {
+
+  graph [fontname="Times New Roman,", fontsize=13, pad="0.15", nodesep=0.35, ranksep=0.45, bgcolor="white",
+         newrank=true, splines=spline];
+  node  [fontname="Times New Roman,", fontsize=12, shape=box, style="rounded,filled", fillcolor="#DEE8F8",
+         color="#3460B0", penwidth=1.2, margin="0.12,0.06", fontcolor="#1C202A"];
+  edge  [fontname="Times New Roman,", fontsize=10.5, color="#485060", arrowsize=0.7, penwidth=1.1, fontcolor="#30343C"];
+
+  stu [shape=box, style="filled", fillcolor="#EEF0F4", color="#78808E", label=<<B>Student</B><BR/><FONT POINT-SIZE="10.5">external entity</FONT>>];
+  lec [shape=box, style="filled", fillcolor="#EEF0F4", color="#78808E", label=<<B>Lecturer / board</B><BR/><FONT POINT-SIZE="10.5">external entity (passive)</FONT>>];
+  vox [shape=circle, fillcolor="#DEE8F8", color="#3460B0", penwidth=1.6, width=1.9, fixedsize=true,
+       label=<<B>VoxBox</B><BR/><FONT POINT-SIZE="10.5">process 0</FONT>>];
+  prov [shape=box, style="filled", fillcolor="#FCEED6", color="#A86C14", label=<<B>AI provider</B><BR/><FONT POINT-SIZE="10.5">via the VoxBox proxy</FONT>>];
+  shr [shape=box, style="filled", fillcolor="#EEF0F4", color="#78808E", label=<<B>Sharing target</B><BR/><FONT POINT-SIZE="10.5">mail, chat, storage</FONT>>];
+  {rank=same; stu; lec}
+  {rank=same; prov; shr}
+  stu -> vox [label="syllabus, settings,\nstart / stop, edits"];
+  vox -> stu [label="live note, flags,\nstorage state"];
+  lec -> vox [label="speech,\nboard writing"];
+  vox -> prov [label="audio chunk, board frame,\nbounded note context"];
+  prov -> vox [label="transcript, extraction,\nMarkdown delta"];
+  vox -> shr [label="exported note\n+ assets"];
+
+}

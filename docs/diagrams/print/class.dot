@@ -1,0 +1,35 @@
+digraph G {
+
+  graph [fontname="Times New Roman,", fontsize=13, pad="0.15", nodesep=0.35, ranksep=0.45, bgcolor="white",
+         newrank=true, splines=spline];
+  node  [fontname="Times New Roman,", fontsize=12, shape=box, style="rounded,filled", fillcolor="#DEE8F8",
+         color="#3460B0", penwidth=1.2, margin="0.12,0.06", fontcolor="#1C202A"];
+  edge  [fontname="Times New Roman,", fontsize=10.5, color="#485060", arrowsize=0.7, penwidth=1.1, fontcolor="#30343C"];
+
+  graph [ranksep=0.5, nodesep=0.3];
+  ctl [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#3460B0" BGCOLOR="#DEE8F8" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD><FONT POINT-SIZE="10.5">«singleton»</FONT><BR/><B>CaptureSessionController</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">- session: SessionEntity<BR/>- revision: Long<BR/>- queue: ArrayDeque&lt;Chunk&gt;</FONT></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">+ start(mode, policy): SessionId<BR/>+ captureNow()<BR/>+ retune(interval, threshold)<BR/>+ stop(): NoteId</FONT></TD></TR></TABLE>>];
+  rec [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#1E767A" BGCOLOR="#DBF0F0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD><B>PcmAudioChunkRecorder</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">- sampleRate = 16000<BR/>- overlapMs = 2000</FONT></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">+ start(): Flow&lt;Chunk&gt;<BR/>+ stop()</FONT></TD></TR></TABLE>>];
+  fcd [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#A83434" BGCOLOR="#FAE2E2" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD><B>FrameChangeDetector</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">- baseline: 64 × 64 luminance<BR/>- settleRatio = 0.45</FONT></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">+ evaluate(jpeg, t): Decision<BR/>+ forceNextCapture()</FONT></TD></TR></TABLE>>];
+  spt [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#1E767A" BGCOLOR="#DBF0F0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD><B>SpeechPaceTracker</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">- window: last 5 chunks</FONT></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">+ observe(text, ms): Int<BR/>+ suggest(...): Suggestion?</FONT></TD></TR></TABLE>>];
+  asm [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#2E7A40" BGCOLOR="#DFF0E2" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD><B>NoteDeltaAssembler</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">- maxContextChars: Int<BR/>- baseHash: String</FONT></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">+ buildRequest(evidence): Request<BR/>+ apply(delta, rev): Result</FONT></TD></TR></TABLE>>];
+  cli [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#624EB0" BGCOLOR="#E9E4F8" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD><FONT POINT-SIZE="10.5">«interface»</FONT><BR/><B>AiClient</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5"> </FONT></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">+ transcribe(chunk): Transcript<BR/>+ extractBoard(jpeg): Board<BR/>+ compose(request): Delta<BR/>+ verify(note): Findings</FONT></TD></TR></TABLE>>];
+  repo [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#3460B0" BGCOLOR="#DEE8F8" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD><B>NoteRepository</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">- db: VoxBoxDatabase</FONT></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">+ appendBlock(...): Long<BR/>+ addAsset(...)<BR/>+ rename(id, title)<BR/>+ delete(id)<BR/>+ move(id, folderId)</FONT></TD></TR></TABLE>>];
+  db [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#3460B0" BGCOLOR="#DEE8F8" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD><FONT POINT-SIZE="10.5">«RoomDatabase»</FONT><BR/><B>VoxBoxDatabase</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5"> </FONT></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">+ noteDao()<BR/>+ sessionDao()<BR/>+ assetDao()</FONT></TD></TR></TABLE>>];
+  ovl [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#1E767A" BGCOLOR="#DBF0F0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD><FONT POINT-SIZE="10.5">«object»</FONT><BR/><B>TranscriptOverlap</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">- MIN_WORDS = 3</FONT></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">+ trimRepeatedPrefix(a, b)</FONT></TD></TR></TABLE>>];
+  agg [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#1E767A" BGCOLOR="#DBF0F0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD><FONT POINT-SIZE="10.5">«object»</FONT><BR/><B>SpeakerAggregator</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">- DOMINANT = 0.58<BR/>- MARGIN = 0.15</FONT></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">+ dominant(segs): SpeakerId?</FONT></TD></TR></TABLE>>];
+  rfp [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#A86C14" BGCOLOR="#FCEED6" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD><FONT POINT-SIZE="10.5">«object»</FONT><BR/><B>ReviewFlagParser</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5"> </FONT></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT" BGCOLOR="white"><FONT POINT-SIZE="10.5">+ parse(md): List&lt;ReviewFlag&gt;<BR/>+ strip(md): String</FONT></TD></TR></TABLE>>];
+  graph [nodesep=0.22, ranksep=0.55];
+  {rank=same; ctl; cli}
+  {rank=same; rec; fcd; spt}
+  {rank=same; asm; repo; rfp}
+  {rank=same; ovl; agg; db}
+  rec -> asm [style=invis]; asm -> ovl [style=invis]; fcd -> repo [style=invis]; spt -> rfp [style=invis]; repo -> db [style=invis];
+  edge [arrowtail=diamond, dir=back];
+  ctl -> rec [label="records"]; ctl -> fcd [label="filters frames"]; ctl -> spt [label="adapts from"];
+  ctl -> asm [label="composes", constraint=false];
+  edge [arrowtail=none, dir=forward, style=dashed, arrowhead=vee];
+  ctl -> cli [label="calls"]; asm -> repo [label="persists via"]; repo -> db [label="«use»"];
+  rec -> ovl [label="«use»", constraint=false]; rec -> agg [label="«use»", constraint=false]; cli -> rfp [label="findings
+parsed by", constraint=false];
+
+}

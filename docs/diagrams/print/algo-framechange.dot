@@ -1,0 +1,20 @@
+digraph G {
+
+  graph [fontname="Times New Roman,", fontsize=13, pad="0.15", nodesep=0.35, ranksep=0.45, bgcolor="white",
+         newrank=true, splines=spline];
+  node  [fontname="Times New Roman,", fontsize=12, shape=box, style="rounded,filled", fillcolor="#DEE8F8",
+         color="#3460B0", penwidth=1.2, margin="0.12,0.06", fontcolor="#1C202A"];
+  edge  [fontname="Times New Roman,", fontsize=10.5, color="#485060", arrowsize=0.7, penwidth=1.1, fontcolor="#30343C"];
+
+  graph [ranksep=0.3, nodesep=0.3];
+  base [fillcolor="#EEF0F4", color="#78808E", label=<<B>Baseline</B><BR/><FONT POINT-SIZE="10.5">last accepted board</FONT>>];
+  cur [fillcolor="#DEE8F8", color="#3460B0", label=<<B>Current frame</B><BR/><FONT POINT-SIZE="10.5">64 × 64 grid</FONT>>];
+  cells [fillcolor="#FAE2E2", color="#A83434", label=<<B>Cells over threshold</B><BR/><FONT POINT-SIZE="10.5">score = fraction that moved</FONT>>];
+  {rank=same; base; cur}
+  base -> cells [label="compare"]; cur -> cells;
+  comp [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#78808E" BGCOLOR="#FAFBFD" CELLSPACING="0" CELLPADDING="7"><TR><TD ALIGN="LEFT"><B>The computation, in full</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="11">grid      = 64 × 64 area-averaged luminance of the frame<BR ALIGN="LEFT"/>shift     = mean(current − baseline)                       global exposure change<BR ALIGN="LEFT"/>changed[i] = 1 if |current[i] − baseline[i] − shift| &gt; pixelThreshold<BR ALIGN="LEFT"/>               (best match within a 3 × 3 neighbourhood, so a small shake is ignored)<BR ALIGN="LEFT"/>score     = max( mean(changed), 0.6 × busiest 8 × 8 tile )<BR ALIGN="LEFT"/>keep      = score ≥ changeThreshold  AND  settled(next frame)<BR ALIGN="LEFT"/>settled(f) = compareLuma(held, f).score &lt; 0.45 × score<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  defect [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#A83434" BGCOLOR="#FAE2E2" CELLSPACING="0" CELLPADDING="7"><TR><TD ALIGN="LEFT"><B>The defect this replaced</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="11">settled(f) originally tested an absolute constant of 0.035. A 218-line<BR ALIGN="LEFT"/>field log showed a phone held still in front of a static board scoring<BR ALIGN="LEFT"/>0.09 to 0.17 from hand tremor alone, so the gate never opened and no frame<BR ALIGN="LEFT"/>was captured in three classroom trials. Every unit test passed, because<BR ALIGN="LEFT"/>the tests fed synthetic frames with no tremor in them.<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  why [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#2E7A40" BGCOLOR="#DFF0E2" CELLSPACING="0" CELLPADDING="7"><TR><TD ALIGN="LEFT"><B>Why a ratio is the right shape</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="11">A person walking across the board and a lecturer writing a new line give the<BR ALIGN="LEFT"/>same first signal: a large score. They differ in what happens next: writing<BR ALIGN="LEFT"/>settles, a person keeps moving. Testing the settling score against a fraction<BR ALIGN="LEFT"/>of the triggering score needs no tuning per room, phone or lighting.<BR ALIGN="LEFT"/>Field result, 11 August 2026: 3 kept, 9 skipped in 92 seconds.<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  cells -> comp [style=invis]; comp -> defect [style=invis]; defect -> why [style=invis];
+
+}

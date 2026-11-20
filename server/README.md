@@ -11,7 +11,7 @@ The complete machine-readable contract is in [`openapi.yaml`](./openapi.yaml).
 ## Run in deterministic mock mode
 
 ```powershell
-cd "D:\College Project\server"
+cd server
 $env:MOCK_AI="1"
 npm start
 ```
@@ -58,7 +58,7 @@ This cleartext loopback route is for development only. A hosted deployment must 
 The Android debug build uses `http://127.0.0.1:8787` through `BuildConfig.VOXBOX_API_BASE_URL`, so the `adb reverse` workflow above remains unchanged. Release builds have no localhost fallback and fail validation unless an HTTPS base URL is supplied:
 
 ```powershell
-cd "D:\College Project\VoxBox"
+cd android
 .\gradlew.bat assembleRelease -PVOXBOX_API_BASE_URL=https://api.example.com
 ```
 

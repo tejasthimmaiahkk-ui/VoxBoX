@@ -168,6 +168,48 @@ paths:
           $ref: "#/components/responses/ProviderFailure"
         "503":
           $ref: "#/components/responses/ProviderNotConfigured"
+  /v1/notes/consolidate:
+    post:
+      tags: [Notes]
+      summary: Merge topics the lecturer repeated, at the end of a session
+      description: |
+        Live updates may only append, so a topic explained twice appears twice. This pass returns
+        the whole note with repeated topics merged under one heading. The server rejects a result
+        that is empty, shorter than 35% of the input, or missing any diagram image link, so the
+        client keeps the live note whenever consolidation would lose content.
+      operationId: consolidateNote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sessionId, requestId, noteMarkdown]
+              properties:
+                sessionId: { type: string, maxLength: 128 }
+                requestId: { type: string, maxLength: 128 }
+                noteMarkdown: { type: string, maxLength: 60000 }
+                subjectHint: { type: string, maxLength: 240 }
+      responses:
+        "200":
+          description: Consolidated note
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sessionId, requestId, markdown, mergedTopics, warnings, source]
+                properties:
+                  sessionId: { type: string }
+                  requestId: { type: string }
+                  markdown: { type: string }
+                  mergedTopics: { type: array, items: { type: string }, maxItems: 40 }
+                  warnings: { type: array, items: { type: string }, maxItems: 20 }
+                  source: { type: string, enum: [openrouter, mock] }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/ProviderRateLimited"
   /v1/diagrams/verify:
     post:
       tags: [Board]

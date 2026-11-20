@@ -1,0 +1,21 @@
+digraph G {
+
+  graph [fontname="Times New Roman,", fontsize=13, pad="0.15", nodesep=0.35, ranksep=0.45, bgcolor="white",
+         newrank=true, splines=spline];
+  node  [fontname="Times New Roman,", fontsize=12, shape=box, style="rounded,filled", fillcolor="#DEE8F8",
+         color="#3460B0", penwidth=1.2, margin="0.12,0.06", fontcolor="#1C202A"];
+  edge  [fontname="Times New Roman,", fontsize=10.5, color="#485060", arrowsize=0.7, penwidth=1.1, fontcolor="#30343C"];
+
+  graph [ranksep=0.3, nodesep=0.3];
+  t [fillcolor="#DBF0F0", color="#1E767A", label=<<B>Transcript arrives</B><BR/><FONT POINT-SIZE="10.5">text + duration of the chunk</FONT>>];
+  o [label=<<B>observe(text, ms)</B><BR/><FONT POINT-SIZE="10.5">words per minute for this chunk</FONT>>];
+  w [label=<<B>Rolling window</B><BR/><FONT POINT-SIZE="10.5">last 5 chunks, median</FONT>>];
+  s [fillcolor="#DFF0E2", color="#2E7A40", label=<<B>suggest(base…)</B><BR/><FONT POINT-SIZE="10.5">returns interval + threshold</FONT>>];
+  t -> o -> w -> s;
+  s -> t [label="applied to the running\nsession, then measured again", constraint=false];
+  map [shape=plaintext, style="", margin=0, fontsize=11, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#78808E"><TR><TD BGCOLOR="#EEF0F4"><B>Measured pace</B></TD><TD BGCOLOR="#EEF0F4"><B>Camera interval</B></TD><TD BGCOLOR="#EEF0F4"><B>Change threshold</B></TD><TD BGCOLOR="#EEF0F4"><B>Effect</B></TD></TR><TR><TD>below 90 wpm</TD><TD>base × 1.6</TD><TD>base × 1.25</TD><TD>look less often</TD></TR><TR><TD>90 to 150 wpm</TD><TD>base</TD><TD>base</TD><TD>leave it alone</TD></TR><TR><TD>above 150 wpm</TD><TD>base × 0.6</TD><TD>base × 0.8</TD><TD>look more often</TD></TR><TR><TD COLSPAN="4"><FONT POINT-SIZE="10.5">clamped to 2 to 30 s and 0.02 to 0.40; moving a slider by hand resets the base</FONT></TD></TR></TABLE>>];
+  bug [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#A83434" BGCOLOR="#FAE2E2" CELLSPACING="0" CELLPADDING="7"><TR><TD ALIGN="LEFT"><B>The bug: compounding</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="11">The first version divided the current interval by the pace factor, so each<BR ALIGN="LEFT"/>suggestion compounded on the last. A device run, within four minutes:<BR ALIGN="LEFT"/>    t = 0:00   8.0 s   0.080<BR ALIGN="LEFT"/>    t = 1:20   4.8 s   0.064<BR ALIGN="LEFT"/>    t = 2:40   2.9 s   0.051<BR ALIGN="LEFT"/>    t = 4:00   2.0 s (clamped)   0.041<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  fix [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="1" COLOR="#2E7A40" BGCOLOR="#DFF0E2" CELLSPACING="0" CELLPADDING="7"><TR><TD ALIGN="LEFT"><B>The fix: anchor, do not accumulate</B></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="11">suggest() multiplies the base values (as the session started, or as the<BR ALIGN="LEFT"/>student last set them), never the current ones. Two identical measurements<BR ALIGN="LEFT"/>give identical settings, and the loop returns to the base when the pace does.<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  s -> map [style=invis]; map -> bug [style=invis]; bug -> fix [style=invis];
+
+}

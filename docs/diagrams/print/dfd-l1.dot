@@ -1,0 +1,40 @@
+digraph G {
+
+  graph [fontname="Times New Roman,", fontsize=13, pad="0.15", nodesep=0.35, ranksep=0.45, bgcolor="white",
+         newrank=true, splines=spline];
+  node  [fontname="Times New Roman,", fontsize=12, shape=box, style="rounded,filled", fillcolor="#DEE8F8",
+         color="#3460B0", penwidth=1.2, margin="0.12,0.06", fontcolor="#1C202A"];
+  edge  [fontname="Times New Roman,", fontsize=10.5, color="#485060", arrowsize=0.7, penwidth=1.1, fontcolor="#30343C"];
+
+  graph [ranksep=0.5, nodesep=0.3];
+  stu [shape=box, style="filled", fillcolor="#FFFFFF", color="#78808E", label=<<B>Student</B>>]; mic [shape=box, style="filled", fillcolor="#FFFFFF", color="#78808E", label=<<B>Microphone</B>>]; cam [shape=box, style="filled", fillcolor="#FFFFFF", color="#78808E", label=<<B>Camera</B>>];
+  ai [shape=box, style="filled", fillcolor="#FCEED6", color="#A86C14", label=<<B>AI proxy</B>>]; share [shape=box, style="filled", fillcolor="#FFFFFF", color="#78808E", label=<<B>Share sheet</B>>];
+  p1 [fillcolor="#E9E4F8", color="#624EB0", label=<<FONT POINT-SIZE="10.5">1.0</FONT><BR/><B>Configure session</B>>];
+  p2 [fillcolor="#DBF0F0", color="#1E767A", label=<<FONT POINT-SIZE="10.5">2.0</FONT><BR/><B>Capture audio<BR/>at pauses</B>>];
+  p3 [fillcolor="#FAE2E2", color="#A83434", label=<<FONT POINT-SIZE="10.5">3.0</FONT><BR/><B>Filter board<BR/>frames</B>>];
+  p4 [fillcolor="#DEE8F8", color="#3460B0", label=<<FONT POINT-SIZE="10.5">4.0</FONT><BR/><B>Understand<BR/>speech + board</B>>];
+  p5 [fillcolor="#DFF0E2", color="#2E7A40", label=<<FONT POINT-SIZE="10.5">5.0</FONT><BR/><B>Compose<BR/>note delta</B>>];
+  p6 [fillcolor="#FCEED6", color="#A86C14", label=<<FONT POINT-SIZE="10.5">6.0</FONT><BR/><B>Verify<BR/>and flag</B>>];
+  p7 [fillcolor="#E9E4F8", color="#624EB0", label=<<FONT POINT-SIZE="10.5">7.0</FONT><BR/><B>Read and<BR/>export</B>>];
+  d1 [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#78808E" BGCOLOR="#EEF0F4"><TR><TD SIDES="TBL"><B>D1</B></TD><TD SIDES="TB">syllabi</TD></TR></TABLE>>]; d2 [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#78808E" BGCOLOR="#EEF0F4"><TR><TD SIDES="TBL"><B>D2</B></TD><TD SIDES="TB">transcript_segments</TD></TR></TABLE>>];
+  d3 [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#78808E" BGCOLOR="#EEF0F4"><TR><TD SIDES="TBL"><B>D3</B></TD><TD SIDES="TB">visual_evidence</TD></TR></TABLE>>]; d4 [shape=plaintext, style="", margin=0, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#78808E" BGCOLOR="#EEF0F4"><TR><TD SIDES="TBL"><B>D4</B></TD><TD SIDES="TB">notes / note_blocks</TD></TR></TABLE>>];
+  {rank=same; stu; mic; cam}
+  {rank=same; p1; p2; p3}
+  stu -> p1 [label="settings"];  mic -> p2 [label="PCM"];  cam -> p3 [label="frames"];
+  p1 -> d1 [label="parsed"];
+  d1 -> p4 [label="topics"];
+  p2 -> p4 [label="chunk +\n2 s overlap"];
+  p3 -> p4 [label="accepted\nframe"];
+  p2 -> d2 [label="raw text"];
+  p3 -> d3 [label="crop"];
+  p4 -> p5 [label="evidence"];
+  p5 -> ai [label="bounded\ncontext + hash"];
+  ai -> p5 [label="delta"];
+  p5 -> d4 [label="append if\nrevision matches"];
+  d4 -> p6 [label="on stop"];
+  d2 -> p6 [label="compare"];
+  p6 -> p7 [label="review flags"];
+  d4 -> p7 [label="blocks + assets"];
+  p7 -> share [label="ZIP"];
+
+}

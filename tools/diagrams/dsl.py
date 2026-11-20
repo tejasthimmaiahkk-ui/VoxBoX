@@ -29,7 +29,7 @@ def _font(name, size):
 
 class Palette:
     ink = (28, 32, 42)
-    muted = (110, 118, 132)
+    muted = (70, 76, 88)
     line = (72, 80, 96)
     white = (255, 255, 255)
     page = (255, 255, 255)
@@ -234,8 +234,28 @@ class Canvas:
             return
         os.makedirs(os.path.dirname(path), exist_ok=True)
         out = self.img.resize((int(self.w), int(self.h)), Image.LANCZOS)
+        out = print_contrast(out)
         out.save(path, "PNG")
         print("  " + os.path.basename(path) + "  " + str(int(self.w)) + "x" + str(int(self.h)))
+
+
+def _print_curve(v):
+    # Light fills (>= 228) are kept so boxes stay distinguishable as pale greys. Everything
+    # darker -- text, strokes, coloured labels -- is pushed toward black, because the report is
+    # printed in greyscale and mid-grey 9 px text disappears at print size.
+    if v >= 228:
+        return v
+    if v <= 175:
+        return int(v * 0.35)
+    return int(61 + (v - 175) * (228 - 61) / (228 - 175))
+
+
+_LUT = [_print_curve(v) for v in range(256)] * 3
+
+
+def print_contrast(img):
+    """Tone curve applied to every saved report figure so it survives black-and-white printing."""
+    return img.convert("RGB").point(_LUT)
 
 
 def anchor_edge(box, side):

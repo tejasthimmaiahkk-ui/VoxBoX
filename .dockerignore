@@ -4,12 +4,13 @@
 .gitignore
 
 # Android project, including build outputs and APKs.
-VoxBox/
+android/
 
 # Project records, evidence screenshots and generated deliverables.
 docs/
 evidence/
-outputs/
+report/
+archive/
 *.md
 
 # Server files not needed at runtime.
