@@ -46,11 +46,13 @@ android {
 
     buildTypes {
         debug {
-            // Android reaches the development machine through `adb reverse tcp:8787 tcp:8787`.
+            // Uses VOXBOX_API_BASE_URL when it is set, so a phone install works away from this PC.
+            // Without it, Android reaches the development machine through
+            // `adb reverse tcp:8787 tcp:8787`.
             buildConfigField(
                 "String",
                 "VOXBOX_API_BASE_URL",
-                buildConfigString("http://127.0.0.1:8787"),
+                buildConfigString(configuredReleaseApiBaseUrl.ifBlank { "http://127.0.0.1:8787" }),
             )
             // Optional locally: a mock proxy with no configured token accepts unauthenticated calls,
             // which keeps the loopback device-test workflow working without extra setup.
