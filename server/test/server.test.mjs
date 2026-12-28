@@ -6,7 +6,7 @@ import {
   normalizeNoteMarkdown,
   NOTE_MODEL,
   TRANSCRIPTION_MODEL,
-  VISION_MODEL, dropEmptySections } from "../server.mjs";
+  VISION_MODEL, dropEmptySections, dropRepeatedHeadings } from "../server.mjs";
 
 const servers = [];
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
@@ -1271,4 +1271,9 @@ test("a rate-limited note model falls back to another model once", async () => {
 test("headings with nothing under them are dropped", () => {
   const input = "## Algebra\n\n### Topic\n\n### Matrix\n\n$$\n# not a heading\n$$\n\n### Resources\n\n---\n";
   assert.equal(dropEmptySections(input).replace(/\n---$/, "").trim(), "## Algebra\n\n### Matrix\n\n$$\n# not a heading\n$$");
+});
+
+test("headings the note already has are not written again", () => {
+  assert.equal(dropRepeatedHeadings("## Linear Algebra\n### New part\ntext", "## Linear Algebra"), "### New part\ntext");
+  assert.equal(dropEmptySections("$$\n$$\n\ntext"), "text");
 });

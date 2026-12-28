@@ -1322,12 +1322,24 @@ function noteInstructions(request) {
   ].filter(Boolean).join(" ");
 }
 
+/** Drops headings the note already has, so new text continues its section instead of restarting it. */
+export function dropRepeatedHeadings(markdown, existing) {
+  const key = (line) => /^#{1,6}\s+(.+?)\s*$/.exec(line)?.[1].toLowerCase();
+  const seen = new Set(String(existing ?? "").split("\n").map((line) => key(line.trim())).filter(Boolean));
+  return String(markdown ?? "")
+    .split("\n")
+    .filter((line) => !seen.has(key(line)))
+    .join("\n");
+}
+
 /**
  * Removes headings that have nothing under them. A heading survives if any text follows it before
  * the next heading of the same or a higher level, so a parent of filled subsections is kept.
  */
-export function dropEmptySections(markdown) {
-  const lines = String(markdown ?? "").split("\n");
+export function dropEmptySections(source) {
+  // A display equation with nothing in it renders as a blank grey box.
+  const markdown = String(source ?? "").replace(/^[ \t]*\$\$[ \t]*\n\s*\$\$[ \t]*$/gm, "");
+  const lines = markdown.split("\n");
   const level = (line) => /^(#{1,6})\s/.exec(line)?.[1].length ?? 0;
   let fenced = false;
   const inCode = lines.map((line) => {
@@ -1373,7 +1385,8 @@ async function callNoteProvider({ apiKey, request, fetchImpl }) {
     { cues, vagueIds: detectVagueSegments(request.transcriptSegments) },
   );
   const checked = await liveFactCheck({ apiKey, markdown, request, fetchImpl });
-  markdown = dropEmptySections(checked.markdown);
+  const existing = `${request.noteContext?.outlineMarkdown ?? ""}\n${request.noteContext?.recentMarkdown ?? ""}`;
+  markdown = dropEmptySections(dropRepeatedHeadings(checked.markdown, existing));
   const corrections = [
     ...parsed.corrections,
     ...checked.accepted.slice(0, 4).map((item) => ({
