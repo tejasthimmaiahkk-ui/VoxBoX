@@ -486,8 +486,11 @@ test("note provider cannot cite evidence outside the request", async () => {
       }) } }] }), { status: 200 }),
   });
   const response = await post(base, "/v1/notes/refine", requestBody);
-  assert.equal(response.status, 502);
-  assert.equal((await response.json()).error.code, "invalid_upstream_response");
+  // The note survives; the correction backed only by an invented ID does not.
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.deepEqual(result.corrections, []);
+  assert.deepEqual(result.consumedEvidenceIds, ["segment-1"]);
 });
 
 test("delta requests require bounded context and bounded syllabus excerpts", async () => {

@@ -267,7 +267,7 @@ const MAX_VERIFY_MARKDOWN_CHARS = 24_000;
 // findings on a note that did contain errors. This runs once per session, so the cost is trivial.
 // Multi-image comparison is where the lite model hallucinated a match; a stronger model is used for
 // that one step, which runs only for a damaged diagram the student asked to capture.
-export const DIAGRAM_MATCH_MODEL = process.env.VOXBOX_DIAGRAM_MATCH_MODEL || "google/gemini-2.5-flash";
+export const DIAGRAM_MATCH_MODEL = process.env.VOXBOX_DIAGRAM_MATCH_MODEL || "google/gemini-3.5-flash-lite";
 
 export const VERIFY_MODEL = process.env.VOXBOX_VERIFY_MODEL || "google/gemini-3.1-flash-lite";
 
@@ -932,16 +932,14 @@ function validateCorrectionsAndEvidence(value, request) {
   assertStringList(value.consumedEvidenceIds, "consumedEvidenceIds");
   assertStringList(value.warnings, "warnings");
   const allowedEvidenceIds = evidenceIdsForRequest(request);
-  const citedIds = [
-    ...value.consumedEvidenceIds,
-    ...value.corrections.flatMap((correction) => correction.evidenceIds),
-  ];
-  if (citedIds.some((id) => !allowedEvidenceIds.has(id))) {
-    throw new RequestError(502, "invalid_upstream_response", "Note provider cited evidence outside this request.");
-  }
-  if (new Set(value.consumedEvidenceIds).size !== value.consumedEvidenceIds.length) {
-    throw new RequestError(502, "invalid_upstream_response", "consumedEvidenceIds must not contain duplicates.");
-  }
+  // Models mistype long evidence IDs. Rejecting the whole note for that left the app retrying the
+  // same evidence for the rest of the lecture, so unknown IDs are dropped instead. A correction
+  // that cited only unknown IDs has nothing behind it and is dropped with them.
+  const known = (id) => allowedEvidenceIds.has(id);
+  value.consumedEvidenceIds = [...new Set(value.consumedEvidenceIds.filter(known))];
+  value.corrections = value.corrections
+    .filter((correction) => correction.evidenceIds.length === 0 || correction.evidenceIds.some(known))
+    .map((correction) => ({ ...correction, evidenceIds: correction.evidenceIds.filter(known) }));
 }
 
 /**
