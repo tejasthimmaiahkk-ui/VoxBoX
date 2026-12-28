@@ -203,7 +203,7 @@ export function factCheckInput(markdown, request) {
 /** At or above this confidence a direct substitution is applied to the note, with provenance. */
 export const AUTO_CORRECT_CONFIDENCE = 0.9;
 
-export function applyFactCheck(markdown, findings, earlierNote = "") {
+export function applyFactCheck(markdown, findings, earlierNote = "", { autoCorrect = true } = {}) {
   let text = String(markdown ?? "");
   // Corrections already in this delta or in the recent note: a repeated topic must not be flagged twice.
   const existing = normaliseForMatch(
@@ -224,7 +224,7 @@ export function applyFactCheck(markdown, findings, earlierNote = "") {
     // not wait for review), but say so beside it, so what was captured is never silently lost.
     const notesText = String(finding.notesText ?? "").trim();
     const replacement = String(finding.replacement ?? "").trim();
-    if (finding.confidence >= AUTO_CORRECT_CONFIDENCE && notesText.length >= 2 && replacement &&
+    if (autoCorrect && finding.confidence >= AUTO_CORRECT_CONFIDENCE && notesText.length >= 2 && replacement &&
       notesText !== replacement && text.includes(notesText) && !/^>\s*\[!/m.test(notesText)) {
       const at = text.indexOf(notesText);
       text = text.slice(0, at) + replacement + text.slice(at + notesText.length);

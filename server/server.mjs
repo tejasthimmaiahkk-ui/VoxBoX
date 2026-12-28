@@ -1430,7 +1430,11 @@ async function liveFactCheck({ apiKey, markdown, request, fetchImpl }) {
       ],
     });
     const value = parseModelJson(outputText, "Fact check returned invalid JSON.");
-    return applyFactCheck(markdown, Array.isArray(value.findings) ? value.findings.slice(0, 6) : [], request.noteContext?.recentMarkdown ?? "");
+    return applyFactCheck(markdown, Array.isArray(value.findings) ? value.findings.slice(0, 6) : [], request.noteContext?.recentMarkdown ?? "", {
+      // Off unless asked for: on a real lecture (29 Dec 2026) it replaced a correct matrix with a
+      // wrong one at "100% confident". Findings are still shown beside the note for review.
+      autoCorrect: process.env.VOXBOX_AUTO_CORRECT === "1",
+    });
   } catch (error) {
     console.error(`VoxBox fact_check skipped: ${error?.code ?? error?.name ?? "error"}`);
     return { markdown, accepted: [] };
