@@ -268,12 +268,11 @@ fun NoteReaderScreen(
                     )
                 }
             }
-            if (blocks.isEmpty()) {
+            if (blocks.all { it.content.isBlank() }) {
                 item {
-                    Text(
-                        text = "This note has no content yet.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = LocalVbStatus.current.fg2,
+                    me.thimmaiah.voxbox.ui.VbEmptyState(
+                        title = "Nothing captured yet",
+                        body = "No speech or board text was picked up. Move the phone closer and record again.",
                     )
                 }
             }

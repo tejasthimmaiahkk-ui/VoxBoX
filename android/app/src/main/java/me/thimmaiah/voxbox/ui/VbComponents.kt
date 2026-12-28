@@ -92,7 +92,8 @@ fun VbEyebrow(text: String, modifier: Modifier = Modifier, color: Color? = null)
 fun VbCard(
     modifier: Modifier = Modifier,
     shape: Shape = VbShape.card,
-    color: Color = MaterialTheme.colorScheme.surface,
+    // Slightly see-through so the drifting backdrop shows, like frosted glass.
+    color: Color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
     borderColor: Color = LocalVbStatus.current.line,
     contentPadding: PaddingValues = PaddingValues(VbSpace.cardPad),
     onClick: (() -> Unit)? = null,

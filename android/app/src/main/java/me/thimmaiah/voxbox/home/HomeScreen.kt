@@ -1,5 +1,7 @@
 package me.thimmaiah.voxbox.home
 
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -82,29 +84,30 @@ fun HomeScreen(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .verticalScroll(scroll)
             .statusBarsPadding()
+            .verticalScroll(scroll)
             .padding(horizontal = VbSpace.screenH)
             .padding(bottom = contentPadding.calculateBottomPadding() + 24.dp),
     ) {
+        val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         Spacer(Modifier.height(8.dp))
         AppRow(settings.theme) { next ->
             scope.launch { settingsRepository.setTheme(next) }
         }
 
         Block(visible, 0) {
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(if (landscape) 4.dp else 18.dp))
             VbEyebrow(todayLabel())
             Spacer(Modifier.height(6.dp))
             Text(
                 text = "Ready to capture",
-                style = MaterialTheme.typography.displayLarge,
+                style = if (landscape) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge,
                 color = MaterialTheme.colorScheme.onBackground,
             )
         }
 
         Block(visible, 1) {
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(if (landscape) 8.dp else 20.dp))
             StartCard(
                 mode = capture.mode,
                 onModeChange = captureViewModel::setMode,
@@ -194,18 +197,43 @@ private fun StartCard(
         contentPadding = PaddingValues(20.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        VbSegmented(
-            options = listOf(CaptureMode.VOICE, CaptureMode.VIDEO),
-            selected = mode,
-            label = { if (it == CaptureMode.VOICE) "Voice" else "Board" },
-            onSelect = onModeChange,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(24.dp))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            RecordButton(mode, onStart)
+        val modeSwitch: @Composable () -> Unit = {
+            VbSegmented(
+                options = listOf(CaptureMode.VOICE, CaptureMode.VIDEO),
+                selected = mode,
+                label = { if (it == CaptureMode.VOICE) "Voice" else "Board" },
+                onSelect = onModeChange,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
-        Spacer(Modifier.height(20.dp))
+        // Sideways, the button sits beside the text: stacked, it fell below the bottom bar.
+        if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(180.dp).height(140.dp), contentAlignment = Alignment.Center) {
+                    RecordButton(mode, onStart)
+                }
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    modeSwitch()
+                    Spacer(Modifier.height(12.dp))
+                    StartDetails(mode, onOptions)
+                }
+            }
+        } else {
+            modeSwitch()
+            Spacer(Modifier.height(24.dp))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                RecordButton(mode, onStart)
+            }
+            Spacer(Modifier.height(20.dp))
+            StartDetails(mode, onOptions)
+        }
+    }
+}
+
+@Composable
+private fun StartDetails(mode: CaptureMode, onOptions: () -> Unit) {
+    Column {
         Text(
             text = if (mode == CaptureMode.VOICE) {
                 "Continuous audio, cut at the speaker's natural pauses and transcribed with speaker labels."

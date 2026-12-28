@@ -10,7 +10,7 @@ package me.thimmaiah.voxbox.reader
  * and leaves anything it does not know as plain text rather than failing.
  */
 fun latexToReadable(source: String): String {
-    var text = source.trim()
+    var text = replaceEnvironments(source.trim())
     // Wrappers whose content is plain text.
     text = replaceCommandArgument(text, listOf("text", "mathrm", "mathbf", "mathit", "operatorname", "textbf", "mathsf", "boldsymbol", "vec", "overline", "hat")) { it }
     text = replaceFractions(text)
@@ -21,12 +21,38 @@ fun latexToReadable(source: String): String {
     SYMBOLS.forEach { (command, symbol) ->
         text = text.replace(Regex("\\\\$command(?![A-Za-z])"), symbol)
     }
-    text = text.replace(Regex("\\\\[,;:! ]|\\\\q?quad"), " ").replace("\\{", "{").replace("\\}", "}").replace("\\%", "%")
+    text = text.replace(Regex("\\\\[,;:! ]|\\\\q?quad"), " ").replace("\\{", "\u0001").replace("\\}", "\u0002").replace("\\%", "%")
     text = scripts(text, '^', SUPERSCRIPT)
     text = scripts(text, '_', SUBSCRIPT)
     // Any command left is shown by name, then grouping braces go.
     text = text.replace(Regex("\\\\([A-Za-z]+)"), "$1").replace("{", "").replace("}", "")
+    text = text.replace('\u0001', '{').replace('\u0002', '}')
     return text.replace(Regex(" {2,}"), " ").trim()
+}
+
+private val ENVIRONMENT = Regex("""\\begin\{([A-Za-z]+\*?)\}(?:\{[lcr|]*\})?(.*?)\\end\{\1\}""", RegexOption.DOT_MATCHES_ALL)
+
+/**
+ * Writes `\begin{bmatrix} a & b \\ c & d \end{bmatrix}` as `[a, b ; c, d]` on one line, so the same
+ * text works inline and in a display equation. Without this a matrix read as "beginbmatrix … endbmatrix".
+ */
+private fun replaceEnvironments(source: String): String = ENVIRONMENT.replace(source) { match ->
+    val name = match.groupValues[1].removeSuffix("*")
+    val rows = match.groupValues[2].split(Regex("""\\\\"""))
+        .map { row -> row.split(Regex("""(?<!\\)&""")).map(String::trim) }
+        .filter { cells -> cells.any(String::isNotEmpty) }
+    val grid = name.endsWith("matrix") || name == "array"
+    val body = rows.joinToString(" ; ") { cells -> cells.joinToString(if (grid) ", " else " ").trim() }
+    val (open, close) = when (name) {
+        "bmatrix", "matrix", "array" -> "[" to "]"
+        "pmatrix" -> "(" to ")"
+        "vmatrix" -> "|" to "|"
+        "Vmatrix" -> "‖" to "‖"
+        "Bmatrix", "cases" -> "{ " to " }"
+        else -> "" to ""
+    }
+    // Braces are stripped as grouping further down, so literal ones are escaped here.
+    open.replace("{", "\\{") + body + close.replace("}", "\\}")
 }
 
 private fun matchingBrace(text: String, open: Int): Int {

@@ -42,8 +42,8 @@ fun VbSubPage(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = VbSpace.screenH),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -107,8 +107,8 @@ fun VbTabPage(
         verticalArrangement = Arrangement.Top,
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = VbSpace.screenH)
             .padding(bottom = contentPadding.calculateBottomPadding() + 24.dp),
     ) {

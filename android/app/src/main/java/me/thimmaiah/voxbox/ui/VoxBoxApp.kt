@@ -1,5 +1,9 @@
 package me.thimmaiah.voxbox.ui
 
+import me.thimmaiah.voxbox.ui.theme.LocalVbReducedMotion
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -61,7 +65,11 @@ fun VoxBoxApp(
 
     CompositionLocalProvider(LocalVbSnackbar provides snackbar) {
         Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
+            modifier = Modifier
+                .background(MaterialTheme.colorScheme.background)
+                .vbAurora(),
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 AnimatedVisibility(
@@ -111,7 +119,23 @@ private fun VbNavGraph(
     val captureViewModel: CaptureSessionViewModel = viewModel()
     val libraryViewModel: NoteLibraryViewModel = viewModel()
 
-    NavHost(navController = navController, startDestination = startDestination) {
+    // The old screen leaves quickly before the new one fades up, so two see-through screens never
+    // sit on top of each other.
+    val reduced = LocalVbReducedMotion.current
+    val enter = fadeIn(tween(if (reduced) 100 else 260, delayMillis = if (reduced) 0 else 90))
+    val exit = fadeOut(tween(90))
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        enterTransition = {
+            if (reduced) enter else enter + slideInHorizontally(tween(350, easing = VbMotion.decelerate)) { it / 12 }
+        },
+        exitTransition = { exit },
+        popEnterTransition = {
+            if (reduced) enter else enter + slideInHorizontally(tween(350, easing = VbMotion.decelerate)) { -it / 12 }
+        },
+        popExitTransition = { exit },
+    ) {
         composable(VbRoute.ONBOARDING) {
             OnboardingScreen(settingsRepository, scope) {
                 navController.navigate(VbRoute.HOME) {

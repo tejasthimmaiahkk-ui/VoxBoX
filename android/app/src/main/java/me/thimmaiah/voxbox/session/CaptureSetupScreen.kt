@@ -107,8 +107,8 @@ fun CaptureSetupScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = VbSpace.screenH)
             .padding(bottom = contentPadding.calculateBottomPadding() + 24.dp),
     ) {

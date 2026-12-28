@@ -1,5 +1,8 @@
 package me.thimmaiah.voxbox.session
 
+import me.thimmaiah.voxbox.ui.vbAurora
+import androidx.compose.foundation.layout.ColumnScope
+import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.compose.BackHandler
@@ -120,7 +123,8 @@ fun LiveSessionScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .background(VbLiveBg),
+            .background(VbLiveBg)
+            .vbAurora(),
     ) {
         Column(
             Modifier
@@ -156,59 +160,87 @@ fun LiveSessionScreen(
             // drain, consolidation and end-of-session check, which kept the camera (and its privacy
             // indicator) on for many seconds after the student asked it to stop.
             val cameraLive = state.stage == LiveCaptureStage.STARTING || state.stage == LiveCaptureStage.RUNNING
-            if (state.mode == CaptureMode.VIDEO && !cameraLive) {
-                Text(
-                    text = "Camera off. Finishing the note…",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = VbLiveFg2,
-                    modifier = Modifier.padding(vertical = 12.dp),
+            val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+            val input: @Composable ColumnScope.() -> Unit = {
+                if (state.mode == CaptureMode.VIDEO && !cameraLive) {
+                    Text(
+                        text = "Camera off. Finishing the note…",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = VbLiveFg2,
+                        modifier = Modifier.padding(vertical = 12.dp),
+                    )
+                } else if (state.mode == CaptureMode.VIDEO) {
+                    val controls: @Composable () -> Unit = {
+                        Spacer(Modifier.height(10.dp))
+                        LiveBoardControls(
+                            intervalMs = state.frameIntervalMs,
+                            threshold = state.changeThreshold,
+                            auto = state.autoSensitivity,
+                            wordsPerMinute = state.speechWordsPerMinute,
+                            onCaptureNow = viewModel::captureFrameNow,
+                            onInterval = viewModel::setFrameIntervalMillis,
+                            onThreshold = viewModel::setChangeThreshold,
+                            onAuto = viewModel::setAutoSensitivity,
+                        )
+                    }
+                    // Sideways, the preview takes whatever height the controls leave. Upright it is a
+                    // square, never taller than about 40% of the screen.
+                    val previewModifier = if (landscape) {
+                        Modifier.weight(1f).aspectRatio(4f / 3f, matchHeightConstraintsFirst = true)
+                    } else {
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.4f).dp)
+                            .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                    }
+                    BoardPreview(
+                        accepted = state.acceptedFrames,
+                        skipped = state.skippedFrames,
+                        intervalMs = state.frameIntervalMs,
+                        onFrame = viewModel::onFrameCaptured,
+                        modifier = previewModifier.align(Alignment.CenterHorizontally),
+                    )
+                    controls()
+                } else {
+                    VoiceMeter()
+                }
+            }
+            val note: @Composable ColumnScope.() -> Unit = {
+                LivingNotePanel(
+                    markdown = state.generatedMarkdown,
+                    transcript = state.transcript,
+                    queued = state.pendingEvents,
+                    modifier = Modifier.weight(1f),
                 )
-            } else if (state.mode == CaptureMode.VIDEO) {
-                BoardPreview(
-                    accepted = state.acceptedFrames,
-                    skipped = state.skippedFrames,
-                    intervalMs = state.frameIntervalMs,
-                    onFrame = viewModel::onFrameCaptured,
+                Spacer(Modifier.height(12.dp))
+                VbPrimaryButton(
+                    text = when {
+                        state.verifying -> "Checking formulas and concepts…"
+                        state.stage == LiveCaptureStage.STOPPING -> "Finishing note…"
+                        else -> "Stop and finish note"
+                    },
+                    onClick = { viewModel.stopSession() },
+                    enabled = state.stage == LiveCaptureStage.RUNNING,
+                    container = VbRed,
+                    content = Color.White,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding(),
                 )
                 Spacer(Modifier.height(10.dp))
-                LiveBoardControls(
-                    intervalMs = state.frameIntervalMs,
-                    threshold = state.changeThreshold,
-                    auto = state.autoSensitivity,
-                    wordsPerMinute = state.speechWordsPerMinute,
-                    onCaptureNow = viewModel::captureFrameNow,
-                    onInterval = viewModel::setFrameIntervalMillis,
-                    onThreshold = viewModel::setChangeThreshold,
-                    onAuto = viewModel::setAutoSensitivity,
-                )
-            } else {
-                VoiceMeter()
             }
 
-            Spacer(Modifier.height(16.dp))
-            LivingNotePanel(
-                markdown = state.generatedMarkdown,
-                transcript = state.transcript,
-                queued = state.pendingEvents,
-                modifier = Modifier.weight(1f),
-            )
-
-            Spacer(Modifier.height(12.dp))
-            VbPrimaryButton(
-                text = when {
-                    state.verifying -> "Checking formulas and concepts…"
-                    state.stage == LiveCaptureStage.STOPPING -> "Finishing note…"
-                    else -> "Stop and finish note"
-                },
-                onClick = { viewModel.stopSession() },
-                enabled = state.stage == LiveCaptureStage.RUNNING,
-                container = VbRed,
-                content = Color.White,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding(),
-            )
-            Spacer(Modifier.height(10.dp))
+            if (landscape) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(Modifier.weight(0.44f).fillMaxHeight().padding(bottom = 10.dp)) { input() }
+                    Column(Modifier.weight(0.56f).fillMaxHeight()) { note() }
+                }
+            } else {
+                input()
+                Spacer(Modifier.height(16.dp))
+                note()
+            }
         }
     }
 
@@ -279,6 +311,7 @@ private fun BoardPreview(
     skipped: Int,
     intervalMs: Long,
     onFrame: (File, Long) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -356,14 +389,8 @@ private fun BoardPreview(
         label = "zoom-readout",
     )
 
-    // Square, but never taller than about 40% of the screen: in landscape a full-width square was
-    // taller than the display and pushed the Stop button and the living note off screen.
-    val maxPreviewHeight = (LocalConfiguration.current.screenHeightDp * 0.4f).dp
     Box(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(max = maxPreviewHeight)
-            .aspectRatio(1f, matchHeightConstraintsFirst = true)
+        modifier
             .clip(RoundedCornerShape(28.dp))
             .background(Color.Black)
             .pointerInput(Unit) {

@@ -10,8 +10,9 @@ class VoxBoxApiConfigTest {
     @Test
     fun debugEndpointKeepsAdbReverseLocalhostWorkflow() {
         assertTrue(BuildConfig.DEBUG)
+        // The loopback address unless this build was given a server URL.
         assertEquals(
-            "http://127.0.0.1:8787/v1/notes/refine",
+            BuildConfig.VOXBOX_API_BASE_URL.trimEnd('/') + "/v1/notes/refine",
             voxBoxApiEndpoint("/v1/notes/refine"),
         )
     }

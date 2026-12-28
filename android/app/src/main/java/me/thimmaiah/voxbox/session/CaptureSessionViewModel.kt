@@ -1105,11 +1105,16 @@ class CaptureSessionViewModel(
                 source = NoteRefinementSource.MOCK,
             )
         } else {
+            // A network outage is waited out. A server that answers with a failure is only retried a
+            // few times: the queue is processed in order, so one bad batch would hold up the lecture.
+            var serverFailures = 0
             try {
                 keepTryingWhileCapturing(
                     what = "note update",
                     retryable = { error ->
-                        error is NoteRefinementException && (error.failure?.retryable ?: (error.cause != null))
+                        error is NoteRefinementException &&
+                            (error.failure?.retryable ?: (error.cause != null)) &&
+                            (error.failure == null || ++serverFailures < MAX_SERVER_REFINE_FAILURES)
                     },
                 ) {
                 noteClient.refine(
@@ -1816,6 +1821,7 @@ internal const val MIN_VOICED_MS_FOR_TRANSCRIPTION = 400L
 
 /** How long Stop keeps waiting for the network before leaving unsent audio as recovery WAVs. */
 internal const val STOP_DRAIN_GRACE_MS = 90_000L
+private const val MAX_SERVER_REFINE_FAILURES = 3
 
 /** Short notes have nothing worth merging. */
 internal const val MIN_CONSOLIDATE_CHARS = 1_200

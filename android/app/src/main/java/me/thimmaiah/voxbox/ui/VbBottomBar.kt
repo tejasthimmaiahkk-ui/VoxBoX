@@ -49,7 +49,7 @@ fun VbBottomBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)),
     ) {
         Box(
             Modifier

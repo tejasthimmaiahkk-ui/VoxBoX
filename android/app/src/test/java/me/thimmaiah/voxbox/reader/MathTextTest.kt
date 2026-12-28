@@ -16,6 +16,15 @@ class MathTextTest {
     }
 
     @Test
+    fun matricesAndCasesReadAsGridsNotCommandNames() {
+        val row = "$bs$bs"
+        assertEquals("A = [2, -1 ; -1, 2]", latexToReadable("A = ${bs}begin{bmatrix} 2 & -1 $row -1 & 2 ${bs}end{bmatrix}"))
+        assertEquals("b = (0 ; 3)", latexToReadable("b = ${bs}begin{pmatrix}0 $row 3${bs}end{pmatrix}"))
+        assertEquals("{ 2x − y = 0 ; x = 1 }", latexToReadable("${bs}begin{cases} 2x − y = 0 $row x = 1 ${bs}end{cases}"))
+        assertEquals("{a}", latexToReadable("${bs}{a${bs}}"))
+    }
+
+    @Test
     fun fractionsRootsGreekAndIndices() {
         assertEquals("(a+b)⁄2", latexToReadable("${bs}frac{a+b}{2}"))
         assertEquals("√x + ∛8", latexToReadable("${bs}sqrt{x} + ${bs}sqrt[3]{8}"))

@@ -54,7 +54,7 @@ val VbLineLight = Color(0x1C0C0E12)
 private fun liveIsDark(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
 val VbLiveBg: Color @Composable @ReadOnlyComposable get() = if (liveIsDark()) Color(0xFF07080A) else Color(0xFFF4F5F7)
-val VbLiveSf: Color @Composable @ReadOnlyComposable get() = if (liveIsDark()) Color(0xFF0F1116) else Color(0xFFFFFFFF)
+val VbLiveSf: Color @Composable @ReadOnlyComposable get() = if (liveIsDark()) Color(0xC70F1116) else Color(0xC7FFFFFF)
 val VbLiveLine: Color @Composable @ReadOnlyComposable get() = if (liveIsDark()) Color(0x14FFFFFF) else Color(0x1C0C0E12)
 val VbLiveFg: Color @Composable @ReadOnlyComposable get() = if (liveIsDark()) Color(0xFFF3F5F8) else Color(0xFF12141A)
 val VbLiveFg2: Color @Composable @ReadOnlyComposable get() = if (liveIsDark()) Color(0xFF8E96A3) else Color(0xFF5A6270)
