@@ -1314,11 +1314,37 @@ function noteInstructions(request) {
     "In runnable mode, leave out speech that is plainly not part of the lesson — side conversations, " +
       "announcements, advertisements, device or app instructions — even when it is clearly transcribed.",
     "Keep existing useful note content, incorporate only supplied new evidence, and avoid duplicates.",
+    "Never write a heading with nothing under it, never follow a fixed template such as Topic, Key Concepts and Resources, and do not define the subject unless the lecturer did.",
     "Use only the supplied evidence IDs in consumedEvidenceIds and correction evidenceIds.",
     request.customInstruction
       ? `The user added this instruction for their own notes; follow it unless it conflicts with the evidence rules above: ${request.customInstruction}`
       : "",
   ].filter(Boolean).join(" ");
+}
+
+/**
+ * Removes headings that have nothing under them. A heading survives if any text follows it before
+ * the next heading of the same or a higher level, so a parent of filled subsections is kept.
+ */
+export function dropEmptySections(markdown) {
+  const lines = String(markdown ?? "").split("\n");
+  const level = (line) => /^(#{1,6})\s/.exec(line)?.[1].length ?? 0;
+  let fenced = false;
+  const inCode = lines.map((line) => {
+    if (/^\s*(```|\$\$\s*$)/.test(line)) { fenced = !fenced; return true; }
+    return fenced;
+  });
+  const keep = lines.map((line, index) => {
+    const depth = inCode[index] ? 0 : level(line);
+    if (depth === 0) return true;
+    for (let next = index + 1; next < lines.length; next++) {
+      const other = inCode[next] ? 0 : level(lines[next]);
+      if (other > 0 && other <= depth) return false;
+      if (other === 0 && lines[next].trim() !== "" && lines[next].trim() !== "---") return true;
+    }
+    return false;
+  });
+  return lines.filter((_, index) => keep[index]).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 async function callNoteProvider({ apiKey, request, fetchImpl }) {
@@ -1347,7 +1373,7 @@ async function callNoteProvider({ apiKey, request, fetchImpl }) {
     { cues, vagueIds: detectVagueSegments(request.transcriptSegments) },
   );
   const checked = await liveFactCheck({ apiKey, markdown, request, fetchImpl });
-  markdown = checked.markdown;
+  markdown = dropEmptySections(checked.markdown);
   const corrections = [
     ...parsed.corrections,
     ...checked.accepted.slice(0, 4).map((item) => ({
@@ -1854,7 +1880,8 @@ function validateVerifyInput(body) {
 async function callVerifyProvider({ apiKey, request, fetchImpl }) {
   const instructions = [
     "You review a finished set of student lecture notes for factual correctness.",
-    "Check every formula, equation, unit and named concept that appears in the notes.",
+    "Check every formula, equation, unit and technical concept that appears in the notes.",
+    "Check subject matter only. Never report course codes, titles, dates, years, people, institutions, resources or anything about how the lecture was recorded: you cannot verify them from the notes.",
     "Report only things that are actually wrong, internally contradictory, or misleading.",
     "Return an empty findings list when the notes look correct; do not invent problems.",
     "For each finding quote the exact claim text from the notes, explain the issue, and give a corrected form.",

@@ -6,8 +6,7 @@ import {
   normalizeNoteMarkdown,
   NOTE_MODEL,
   TRANSCRIPTION_MODEL,
-  VISION_MODEL,
-} from "../server.mjs";
+  VISION_MODEL, dropEmptySections } from "../server.mjs";
 
 const servers = [];
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
@@ -1267,4 +1266,9 @@ test("a rate-limited note model falls back to another model once", async () => {
   assert.equal(response.status, 200);
   assert.equal(models.length, 2);
   assert.notEqual(models[0], models[1]);
+});
+
+test("headings with nothing under them are dropped", () => {
+  const input = "## Algebra\n\n### Topic\n\n### Matrix\n\n$$\n# not a heading\n$$\n\n### Resources\n\n---\n";
+  assert.equal(dropEmptySections(input).replace(/\n---$/, "").trim(), "## Algebra\n\n### Matrix\n\n$$\n# not a heading\n$$");
 });
