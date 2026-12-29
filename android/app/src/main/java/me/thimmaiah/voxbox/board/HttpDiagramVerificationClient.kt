@@ -65,6 +65,7 @@ class HttpDiagramVerificationClient(
     override suspend fun verify(jpegBytes: ByteArray, caption: String, context: String): DiagramCheck =
         withContext(Dispatchers.IO) {
             require(jpegBytes.isNotEmpty())
+            me.thimmaiah.voxbox.network.SentLog.image(jpegBytes, "diagram")
             val body = buildJsonObject {
                 put("imageBase64", Base64.getEncoder().encodeToString(jpegBytes))
                 put("mimeType", "image/jpeg")

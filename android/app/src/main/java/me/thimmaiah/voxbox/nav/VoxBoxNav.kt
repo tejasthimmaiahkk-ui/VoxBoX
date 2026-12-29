@@ -21,6 +21,8 @@ object VbRoute {
     const val SET_APPEARANCE = "settings/appearance"
     const val SET_AUDIO_RECOVERY = "settings/audio-recovery"
     const val SET_CONNECTION = "settings/connection"
+    const val SET_SYLLABI = "settings/syllabi"
+    const val SET_SENT = "settings/sent"
     const val SET_PRIVACY = "settings/privacy"
     const val SET_EXPORT = "settings/export"
     const val SET_ABOUT = "settings/about"

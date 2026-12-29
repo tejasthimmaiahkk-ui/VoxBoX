@@ -210,6 +210,12 @@ private fun VbNavGraph(
         composable(VbRoute.SET_PRIVACY) {
             PrivacyScreen(settingsRepository, scope) { navController.popBackStack() }
         }
+        composable(VbRoute.SET_SYLLABI) {
+            me.thimmaiah.voxbox.settings.SyllabusScreen(captureViewModel) { navController.popBackStack() }
+        }
+        composable(VbRoute.SET_SENT) {
+            me.thimmaiah.voxbox.settings.SentDataScreen { navController.popBackStack() }
+        }
         composable(VbRoute.SET_EXPORT) {
             ExportScreen(settingsRepository, scope) { navController.popBackStack() }
         }

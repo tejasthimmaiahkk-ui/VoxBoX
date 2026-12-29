@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -142,6 +143,17 @@ fun HomeScreen(
                 recent.forEach { note ->
                     RecentNoteRow(note) { onOpenNote(note.id) }
                     Spacer(Modifier.height(VbSpace.gap))
+                }
+                var picking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                androidx.compose.material3.TextButton(onClick = { picking = true }) {
+                    Text("Search all ${library.allNotes.size} notes")
+                }
+                if (picking) {
+                    me.thimmaiah.voxbox.ui.NotePickerDialog(
+                        notes = library.allNotes,
+                        onPick = { picking = false; onOpenNote(it.id) },
+                        onDismiss = { picking = false },
+                    )
                 }
             }
         }

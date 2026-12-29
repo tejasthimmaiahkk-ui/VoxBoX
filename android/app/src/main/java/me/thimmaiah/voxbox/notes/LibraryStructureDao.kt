@@ -23,6 +23,9 @@ interface LibraryStructureDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertSyllabus(syllabus: SyllabusEntity)
 
+    @Query("DELETE FROM syllabi WHERE id = :syllabusId")
+    suspend fun deleteSyllabus(syllabusId: String): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun placeNote(location: NoteLocationEntity)
 

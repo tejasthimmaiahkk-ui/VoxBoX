@@ -63,6 +63,11 @@ fun SettingsScreen(
         }
 
         VbSettingsGroup("Notes") {
+            VbNavRow(
+                title = "Syllabi",
+                supporting = "${capture.syllabi.size} uploaded · view or delete",
+                onClick = { onOpen(VbRoute.SET_SYLLABI) },
+            )
             VbSwitchRow(
                 title = "Auto headings",
                 supporting = if (settings.autoHeadings) {
@@ -98,6 +103,11 @@ fun SettingsScreen(
         }
 
         VbSettingsGroup("Data") {
+            VbNavRow(
+                title = "Last sent to AI",
+                supporting = "Transcript and images from your latest session",
+                onClick = { onOpen(VbRoute.SET_SENT) },
+            )
             VbNavRow(
                 title = "Privacy & storage",
                 supporting = "What is kept on this device, and what is never sent",

@@ -101,7 +101,9 @@ class HttpAudioTranscriptionClient(
                 )
                 throw AudioTranscriptionException(failure.describe(), failure = failure)
             }
-            parseAudioTranscriptionResponse(connection.inputStream.use(::readUtf8Limited), json)
+            parseAudioTranscriptionResponse(connection.inputStream.use(::readUtf8Limited), json).also { result ->
+                me.thimmaiah.voxbox.network.SentLog.transcript(result.segments.map { it.text })
+            }
         } catch (error: CancellationException) {
             throw error
         } catch (error: AudioTranscriptionException) {

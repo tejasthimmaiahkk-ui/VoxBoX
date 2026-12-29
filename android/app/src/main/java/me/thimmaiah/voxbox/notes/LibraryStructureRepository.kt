@@ -16,6 +16,7 @@ interface LibraryStructureRepository {
         extractedText: String? = null,
     ): SyllabusEntity
     suspend fun placeNote(noteId: String, folderId: String)
+    suspend fun deleteSyllabus(syllabusId: String)
     suspend fun removeNoteFromFolder(noteId: String): Boolean
 }
 
@@ -43,6 +44,10 @@ class RoomLibraryStructureRepository(
         )
         dao.insertFolder(folder)
         return folder
+    }
+
+    override suspend fun deleteSyllabus(syllabusId: String) {
+        dao.deleteSyllabus(syllabusId)
     }
 
     override suspend fun addSyllabus(

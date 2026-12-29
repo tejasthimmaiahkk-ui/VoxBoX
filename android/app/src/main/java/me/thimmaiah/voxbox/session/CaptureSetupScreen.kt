@@ -79,6 +79,14 @@ fun CaptureSetupScreen(
     val status = LocalVbStatus.current
     var destination by remember { mutableStateOf(Destination.NEW) }
     var cameraOptionsOpen by remember { mutableStateOf(false) }
+    var pickingNote by remember { mutableStateOf(false) }
+    if (pickingNote) {
+        me.thimmaiah.voxbox.ui.NotePickerDialog(
+            notes = state.notes,
+            onPick = { viewModel.selectExistingNote(it.id); pickingNote = false },
+            onDismiss = { pickingNote = false },
+        )
+    }
 
     val needsCamera = state.mode == CaptureMode.VIDEO
     var micGranted by remember {
@@ -178,13 +186,22 @@ fun CaptureSetupScreen(
                             color = status.fg2,
                         )
                     }
-                    state.notes.take(5).forEach { note ->
+                    // The chosen note stays visible even when it is older than the recent five.
+                    val chosen = state.notes.firstOrNull { it.id == state.selectedNoteId }
+                    (listOfNotNull(chosen) + state.notes).distinctBy { it.id }.take(5).forEach { note ->
                         NoteRadioRow(
                             title = note.title.ifBlank { "Untitled note" },
                             selected = state.selectedNoteId == note.id,
                             onClick = { viewModel.selectExistingNote(note.id) },
                         )
                         Spacer(Modifier.height(8.dp))
+                    }
+                    if (state.notes.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = { pickingNote = true },
+                            shape = VbShape.pill,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Search all ${state.notes.size} notes") }
                     }
                 }
             }

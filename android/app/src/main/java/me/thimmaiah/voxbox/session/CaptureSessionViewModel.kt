@@ -245,6 +245,7 @@ class CaptureSessionViewModel(
     init {
         cleanupExpiredRawFrames()
         surfaceRetainedAudio()
+        me.thimmaiah.voxbox.network.SentLog.dir = File(application.filesDir, "last-sent")
         viewModelScope.launch {
             noteRepository.observeNotes().collectLatest { notes ->
                 _uiState.update { state ->
@@ -287,6 +288,17 @@ class CaptureSessionViewModel(
 
     fun selectFolder(folderId: String?) = updateSetup {
         copy(selectedFolderId = folderId?.takeIf { id -> folders.any { it.id == id } }, error = null)
+    }
+
+    fun deleteSyllabus(syllabusId: String) {
+        val syllabus = _uiState.value.syllabi.firstOrNull { it.id == syllabusId } ?: return
+        viewModelScope.launch {
+            libraryRepository.deleteSyllabus(syllabusId)
+            runCatching { File(getApplication<Application>().filesDir, syllabus.localRelativePath).delete() }
+            _uiState.update {
+                it.copy(selectedSyllabusId = it.selectedSyllabusId?.takeIf { id -> id != syllabusId })
+            }
+        }
     }
 
     fun selectSyllabus(syllabusId: String?) = updateSetup {
@@ -381,6 +393,7 @@ class CaptureSessionViewModel(
             return
         }
         stopRequestedDuringStart = false
+        me.thimmaiah.voxbox.network.SentLog.clear()
         _uiState.update { it.copy(stage = LiveCaptureStage.STARTING, status = "Creating the live note…", error = null) }
         viewModelScope.launch {
             try {
@@ -891,6 +904,7 @@ class CaptureSessionViewModel(
             val masked = privacyMasker.mask(bytes)
             VbDebugLog.log("privacy", "faces=${masked.facesMasked} bytes=${masked.jpegBytes.size}")
             val sendBytes = masked.jpegBytes
+            me.thimmaiah.voxbox.network.SentLog.facesInFrame = masked.facesMasked
             // TEMPORARY, with the debug log: the latest masked frame, so the filter can be checked.
             runCatching {
                 File(getApplication<Application>().filesDir, "debug").apply { mkdirs() }
