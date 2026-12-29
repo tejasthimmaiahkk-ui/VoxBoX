@@ -96,8 +96,8 @@ fun SettingsScreen(
                 onClick = { onOpen(VbRoute.SET_APPEARANCE) },
             )
             VbNavRow(
-                title = "Export defaults",
-                supporting = settings.exportFormat.label,
+                title = "Export notes",
+                supporting = "Export a note · ${settings.exportFormat.label}",
                 onClick = { onOpen(VbRoute.SET_EXPORT) },
             )
         }

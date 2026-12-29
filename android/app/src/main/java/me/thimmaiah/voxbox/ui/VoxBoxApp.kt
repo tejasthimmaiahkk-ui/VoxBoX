@@ -217,7 +217,7 @@ private fun VbNavGraph(
             me.thimmaiah.voxbox.settings.SentDataScreen { navController.popBackStack() }
         }
         composable(VbRoute.SET_EXPORT) {
-            ExportScreen(settingsRepository, scope) { navController.popBackStack() }
+            ExportScreen(settingsRepository, scope, libraryViewModel) { navController.popBackStack() }
         }
         composable(VbRoute.SET_ABOUT) {
             AboutScreen { navController.popBackStack() }

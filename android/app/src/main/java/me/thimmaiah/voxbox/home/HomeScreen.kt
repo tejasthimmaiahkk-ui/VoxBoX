@@ -130,6 +130,17 @@ fun HomeScreen(
                     title = "$flagged note section needs your review",
                     body = "The AI disagreed with something that was captured. Nothing was changed.",
                     tone = LocalVbStatus.current.review,
+                    action = {
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        androidx.compose.material3.TextButton(
+                            onClick = {
+                                // Clean view hides review details, so turn it off before opening.
+                                context.getSharedPreferences("vb_reader", android.content.Context.MODE_PRIVATE)
+                                    .edit().putBoolean("clean_view", false).apply()
+                                library.activeNoteId?.let(onOpenNote)
+                            },
+                        ) { Text("Review now") }
+                    },
                 )
             }
         }

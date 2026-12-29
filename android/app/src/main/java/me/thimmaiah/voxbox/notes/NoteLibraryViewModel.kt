@@ -225,17 +225,23 @@ class NoteLibraryViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun exportActiveNote() {
+        val noteId = _uiState.value.activeNoteId ?: return
+        exportNote(noteId)
+    }
+
+    /** Exports any note, whether or not it is the one open in the reader. */
+    fun exportNote(noteId: String) {
         val state = _uiState.value
-        val note = state.allNotes.firstOrNull { it.id == state.activeNoteId } ?: return
-        val blocks = state.activeBlocks
+        val note = state.allNotes.firstOrNull { it.id == noteId } ?: return
         _uiState.value = state.copy(status = "Preparing Markdown and diagram assets for export…", exportZipPath = null)
         viewModelScope.launch {
             try {
+                val blocks = repository.observeBlocks(note.id).first()
                 val assets = sessionRepository.observeAssets(note.id).first()
                 val transcript = sessionRepository.transcriptForNote(note.id)
                 val export = markdownExporter.export(note, blocks, assets, transcript)
                 _uiState.value = _uiState.value.copy(
-                    exportZipPath = export.zipFile.absolutePath,
+                    exportZipPath = chosenExportFile(export).absolutePath,
                     exportAssetCount = export.assetCount,
                     status = buildString {
                         append("Export created: refined note")
@@ -252,6 +258,20 @@ class NoteLibraryViewModel(application: Application) : AndroidViewModel(applicat
                 )
             }
         }
+    }
+
+    /** The zip, or the single Markdown file when that is the format chosen in Settings. */
+    private suspend fun chosenExportFile(export: NoteExport): java.io.File {
+        val format = me.thimmaiah.voxbox.data.SettingsRepository(getApplication<Application>()).settings.first().exportFormat
+        if (format != me.thimmaiah.voxbox.data.VbExportFormat.MarkdownOnly) return export.zipFile
+        val file = export.markdownFile
+        // The diagrams are not sent with a lone file, so say so instead of leaving dead links.
+        file.writeText(
+            file.readText().replace(Regex("!\\[([^\\]]*)]\\(assets/[^)]*\\)")) {
+                "> [!warning] Diagram unavailable in this export: ${it.groupValues[1]}"
+            },
+        )
+        return file
     }
 
     fun consumeExport() {

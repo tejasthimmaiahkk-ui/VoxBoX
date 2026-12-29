@@ -115,7 +115,7 @@ fun NoteReaderScreen(
     var exporting by remember { mutableStateOf(false) }
     LaunchedEffect(state.exportZipPath) {
         val path = state.exportZipPath ?: return@LaunchedEffect
-        shareFile(context, java.io.File(path), "application/zip", "VoxBox note export")
+        shareFile(context, java.io.File(path), if (path.endsWith(".md")) "text/markdown" else "application/zip", "VoxBox note export")
         viewModel.consumeExport()
         exporting = false
         sheet = Sheet.NONE
